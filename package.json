@@ -27,11 +27,11 @@
     "test:plugin": "node scripts/dev-jellyfin.mjs test-plugin"
   },
   "dependencies": {
-    "@videojs/html": "^10.6.0",
+    "@videojs/html": "^10.7.0",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.2",
     "buttplug": "^5.0.2",
-    "dglab-kit": "^1.0.5",
+    "dglab-kit": "^1.0.6",
     "hls.js": "^1.7.4",
     "markdown-it": "^15.0.3",
     "qrcode": "^1.5.4"
@@ -39,7 +39,7 @@
   "devDependencies": {
     "@fontsource/noto-sans": "^5.3.0",
     "@types/js-yaml": "^4.0.9",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
