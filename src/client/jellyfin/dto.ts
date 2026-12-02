@@ -22,7 +22,7 @@ export interface JellyfinUserDataDto {
     IsFavorite?: boolean | null;
 }
 
-/** One entry of an item's `People` (`Fields=People`); `Type` is e.g. `Director`, `Producer`, `Actor`. */
+/** One entry of an item's `People` (`Fields=People`); `Type` is e.g. `Director`, `Producer`, `Actor`, `Author`. */
 export interface JellyfinPersonDto {
     Name?: string | null;
     Type?: string | null;

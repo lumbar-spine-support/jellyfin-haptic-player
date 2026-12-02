@@ -303,6 +303,9 @@ Media elements cannot send headers, so stream and trickplay sheet URLs carry the
 
 - the track id is the Jellyfin item id; `filename` is the basename of `Path` and drives VR detection
 - tags are Jellyfin `Tags` ∪ `Genres` (case-insensitive), the description is the item `Overview`
+- `TrackInfo.artists` lists each artist on its own (artist suggestions and filters match on it);
+  `artist` is the joined display string. Audiobook authors come from the `Author` people, because
+  Jellyfin's `Artists`/`AlbumArtist` of an audiobook may join them into one name or keep only the first
 - albums are grouped client-side from album artist + album (`src/shared/albums.ts`), because
   Jellyfin only builds album entities for Music libraries
 - `Movie` and `Episode` items get `TrackInfo.kind`; episodes also `TrackInfo.episode` (series,

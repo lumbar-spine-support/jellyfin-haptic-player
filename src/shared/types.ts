@@ -83,7 +83,12 @@ export interface TrackInfo extends LibraryItemBase {
   filename: string;
   /** Markdown description (Jellyfin's overview, e.g. from the ID3 comment); empty when there is none. */
   description: string;
+  /** Display artist: all artists (or authors, directors), joined. */
   artist: string;
+  /** Each artist on its own, for artist suggestions and filters; empty when there is none. */
+  artists: string[];
+  /** Jellyfin's album artist, which groups tracks into albums together with `album`; absent when there is none. */
+  albumArtist?: string;
   album: string;
   year: string;
   trackNumber: number | null;

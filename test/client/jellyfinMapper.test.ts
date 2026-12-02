@@ -277,6 +277,35 @@ test(`${TAG} artists are joined when there is no album artist; names and tags ar
     assert.deepEqual(track?.tags, ['Calm', 'Night']);
 });
 
+test(`${TAG} artists are listed one by one, the joined names are the display artist`, () => {
+    const track = toTrack({ ...SECOND_AUDIO, AlbumArtist: null, Artists: [' One ', 'Two', 'One'] }, undefined, OPTIONS);
+    assert.equal(track?.artist, 'One, Two');
+    assert.deepEqual(track?.artists, ['One', 'Two']);
+    assert.deepEqual(toTrack({ ...SECOND_AUDIO, Artists: [] }, undefined, OPTIONS)?.artists, ['Artist'], 'the album artist stands in');
+    const nobody = toTrack({ ...SECOND_AUDIO, AlbumArtist: null, Artists: null }, undefined, OPTIONS);
+    assert.equal(nobody?.artist, '');
+    assert.deepEqual(nobody?.artists, []);
+});
+
+// Jellyfin lists each author of an audiobook as a person, while its artist fields may hold all of
+// them as one string or only the first one, depending on the server.
+test(`${TAG} the authors of an audiobook are its artists`, () => {
+    const People = [
+        { Name: 'One', Type: 'Author' },
+        { Name: 'Narrator', Type: 'Actor' },
+        { Name: 'Two', Type: 'Author' },
+        { Name: 'Three', Type: 'Author' },
+    ];
+    const joined = toTrack({ ...AUDIO, Artists: ['One, Two, Three'], AlbumArtist: 'One, Two, Three', People }, undefined, OPTIONS);
+    const firstOnly = toTrack({ ...AUDIO, Artists: ['One', 'Two', 'Three'], AlbumArtist: 'One', People }, undefined, OPTIONS);
+    for (const track of [joined, firstOnly]) {
+        assert.equal(track?.artist, 'One, Two, Three');
+        assert.deepEqual(track?.artists, ['One', 'Two', 'Three']);
+    }
+    assert.equal(firstOnly?.albumArtist, 'One', 'the album artist still groups the album');
+    assert.equal(toTrack({ ...AUDIO, AlbumArtist: ' ' }, undefined, OPTIONS)?.albumArtist, undefined);
+});
+
 test(`${TAG} chapters that fall outside the media are dropped entirely`, () => {
     const track = toTrack({ ...SECOND_AUDIO, Chapters: [{ StartPositionTicks: 120 * 10_000_000 }] }, undefined, OPTIONS);
     assert.equal(track?.chapters, undefined);

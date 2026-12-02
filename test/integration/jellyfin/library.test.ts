@@ -78,6 +78,33 @@ for (const type of ['audio', 'video'] as const) {
     });
 }
 
+test('[jellyfin-library] every artist of a track is listed on its own', { skip }, () => {
+    for (const track of media) {
+        assert.ok(track.artists.every((artist) => artist.length > 0 && artist === artist.trim()));
+        assert.equal(new Set(track.artists).size, track.artists.length, 'each artist once');
+        assert.equal(track.artists.length > 0, track.artist.length > 0);
+    }
+});
+
+// Jellyfin keeps the authors of an audiobook as people; its artist fields may join them or keep only the first.
+test('[jellyfin-library] each author of an audiobook is a separate artist', { skip }, async (t) => {
+    const params = new URLSearchParams({ Recursive: 'true', IncludeItemTypes: 'AudioBook', Fields: 'People' });
+    const res = await session.request(`/Users/${session.userId}/Items?${params}`);
+    assert.equal(res.status, 200);
+    const { Items } = (await res.json()) as { Items: { Id: string; People?: { Name?: string; Type?: string }[] }[] };
+    const tracksById = new Map(media.map((track) => [track.id, track]));
+    let checked = 0;
+    for (const item of Items) {
+        const authors = [...new Set((item.People ?? []).filter((p) => p.Type === 'Author').map((p) => p.Name?.trim() ?? '').filter(Boolean))];
+        const track = tracksById.get(item.Id);
+        if (authors.length < 2 || !track) continue;
+        assert.deepEqual(track.artists, authors);
+        checked++;
+    }
+    if (checked === 0) return t.skip('no audiobook with several authors visible to the test user');
+    console.log(`# ${checked} audiobooks with several authors`);
+});
+
 test('[jellyfin-library] cover art loads without a token', { skip }, async (t) => {
     const track = media.find((candidate) => candidate.hasArtwork);
     if (!track) return t.skip('no items with artwork');

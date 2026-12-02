@@ -1,10 +1,12 @@
 // Writes ID3v2.4 tags into the audio fixtures so a Jellyfin library built from test/fixtures/media
-// has the metadata HAPPY reads: multi-value genres (HAPPY shows Jellyfin genres as tags) and a
-// comment (Jellyfin's overview for audiobook libraries, rendered as Markdown by HAPPY).
+// has the metadata HAPPY reads: multi-value genres (HAPPY shows Jellyfin genres as tags), a
+// comment (Jellyfin's overview for audiobook libraries, rendered as Markdown by HAPPY) and, on
+// BigBuckBunny_credits.mp3, several artists without an album artist (each one an author in an
+// audiobook library). That file is a copy of BigBuckBunny_dummy1.mp3 with other tags.
 //
-// Jellyfin reads audio tags through ATL, which only splits genres on real multi-value frames
-// (several strings in one TCON frame), not on ";" or "/", unless a library enables custom tag
-// delimiters. ffmpeg cannot write such frames, hence this small writer. Audio frames are kept
+// Jellyfin reads audio tags through ATL, which only splits genres and artists on real multi-value
+// frames (several strings in one TCON or TPE1 frame), not on ";" or "/", unless a library enables
+// custom tag delimiters. ffmpeg cannot write such frames, hence this small writer. Audio frames are kept
 // byte for byte, and so are all frames of the old tag this script does not set (the cover art).
 //
 //   node scripts/tag-fixture-audio.mjs
@@ -14,7 +16,7 @@ import path from 'node:path';
 
 const DIR = path.resolve(import.meta.dirname, '../test/fixtures/media');
 
-const COMMON = { artist: 'Blender Foundation', album: 'Big Buck Bunny', year: '2008' };
+const COMMON = { artists: ['Blender Foundation'], albumArtist: 'Blender Foundation', album: 'Big Buck Bunny', year: '2008' };
 const FIXTURES = [
     { file: 'BigBuckBunny_dummy1.mp3', track: 1, title: 'Big Buck Bunny - Dummy 1', genres: ['bunny', 'sfw', 'ambient'],
         comment: '**Dummy track 1.** Its genres become HAPPY tags.' },
@@ -22,6 +24,9 @@ const FIXTURES = [
         comment: '**Dummy track 2.**\n\n- genres: bunny, sfw, music' },
     { file: 'BigBuckBunny_dummy3.mp3', track: 3, title: 'Big Buck Bunny - Dummy 3', genres: ['bunny', 'sfw', 'soundtrack'],
         comment: '**Dummy track 3.** Use an *audiobook* library in Jellyfin to see this comment as the description.' },
+    { file: 'BigBuckBunny_credits.mp3', title: 'Big Buck Bunny - Credits', genres: ['bunny', 'sfw', 'credits'],
+        artists: ['Sacha Goedegebure', 'Andreas Goralczyk', 'Jan Morgenstern'], albumArtist: null, album: null, track: null,
+        comment: '**Three artists.** Director, art director and composer; HAPPY offers each as an artist filter.' },
 ];
 
 const syncsafe = (n) => Buffer.from([(n >> 21) & 0x7f, (n >> 14) & 0x7f, (n >> 7) & 0x7f, n & 0x7f]);
@@ -62,10 +67,10 @@ function keptFrames(buf) {
 function id3v24(meta, kept) {
     const frames = Buffer.concat([
         text('TIT2', meta.title),
-        text('TPE1', meta.artist),
-        text('TPE2', meta.artist),
-        text('TALB', meta.album),
-        text('TRCK', String(meta.track)),
+        text('TPE1', ...meta.artists),
+        ...(meta.albumArtist ? [text('TPE2', meta.albumArtist)] : []),
+        ...(meta.album ? [text('TALB', meta.album)] : []),
+        ...(meta.track ? [text('TRCK', String(meta.track))] : []),
         text('TDRC', meta.year),
         text('TCON', ...meta.genres),
         comment(meta.comment),

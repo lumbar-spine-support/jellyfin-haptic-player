@@ -111,22 +111,29 @@ test(`${TAG} splitActiveTags separates artists from plain tags`, () => {
 });
 
 test(`${TAG} trackMatchesActiveTags honours artist filters case-insensitively`, () => {
-    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:kinkyshibby'], 'Kinkyshibby'), true);
-    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:kinkyshibby'], 'Someone Else'), false);
-    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:Kinkyshibby', 'asmr'], 'Kinkyshibby'), true);
-    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:Kinkyshibby', 'sfw'], 'Kinkyshibby'), false);
+    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:kinkyshibby'], ['Kinkyshibby']), true);
+    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:kinkyshibby'], ['Someone Else']), false);
+    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:Kinkyshibby', 'asmr'], ['Kinkyshibby']), true);
+    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:Kinkyshibby', 'sfw'], ['Kinkyshibby']), false);
+    assert.equal(trackMatchesActiveTags(['asmr'], ['artist:Kinkyshibby']), false, 'no artists');
 });
 
 test(`${TAG} multiple artist filters are OR-ed`, () => {
     const filters = ['artist:A', 'artist:B'];
-    assert.equal(trackMatchesActiveTags([], filters, 'A'), true);
-    assert.equal(trackMatchesActiveTags([], filters, 'B'), true);
-    assert.equal(trackMatchesActiveTags([], filters, 'C'), false);
+    assert.equal(trackMatchesActiveTags([], filters, ['A']), true);
+    assert.equal(trackMatchesActiveTags([], filters, ['B']), true);
+    assert.equal(trackMatchesActiveTags([], filters, ['C']), false);
 });
 
-test(`${TAG} albumMatchesActiveTags matches on album or member track artist`, () => {
-    const tracksById = new Map([['t1', { tags: ['asmr'], funscripts: [], artist: 'Track Artist' }]]);
-    const album = { trackIds: ['t1'], artist: 'Kinkyshibby' };
+test(`${TAG} a track with several artists matches a filter on any one of them`, () => {
+    const artists = ['One', 'Two', 'Three'];
+    assert.equal(trackMatchesActiveTags([], ['artist:two'], artists), true);
+    assert.equal(trackMatchesActiveTags([], ['artist:One, Two, Three'], artists), false, 'not the joined names');
+});
+
+test(`${TAG} albumMatchesActiveTags matches on any artist of a member track`, () => {
+    const tracksById = new Map([['t1', { tags: ['asmr'], funscripts: [], artists: ['Kinkyshibby', 'Track Artist'] }]]);
+    const album = { trackIds: ['t1'] };
     assert.equal(albumMatchesActiveTags(album, tracksById, ['artist:Kinkyshibby']), true);
     assert.equal(albumMatchesActiveTags(album, tracksById, ['artist:Track Artist']), true);
     assert.equal(albumMatchesActiveTags(album, tracksById, ['artist:Nobody']), false);
@@ -134,10 +141,10 @@ test(`${TAG} albumMatchesActiveTags matches on album or member track artist`, ()
     assert.equal(albumMatchesActiveTags(album, tracksById, ['artist:Kinkyshibby', 'sfw']), false);
 });
 
-test(`${TAG} playlistMatchesActiveTags matches on entry artist`, () => {
-    const tracksById = new Map([['t1', { tags: ['asmr'], funscripts: [], artist: 'Track Artist' }]]);
-    const playlist = { entries: [{ trackId: 't1', artist: 'Entry Artist' }] } as any;
-    assert.equal(playlistMatchesActiveTags(playlist, tracksById, ['artist:Entry Artist']), true);
+test(`${TAG} playlistMatchesActiveTags matches on any artist of an entry's track`, () => {
+    const tracksById = new Map([['t1', { tags: ['asmr'], funscripts: [], artists: ['Track Artist', 'Co Artist'] }]]);
+    const playlist = { entries: [{ trackId: 't1', artist: 'Track Artist, Co Artist' }] } as any;
+    assert.equal(playlistMatchesActiveTags(playlist, tracksById, ['artist:Co Artist']), true);
     assert.equal(playlistMatchesActiveTags(playlist, tracksById, ['artist:Track Artist']), true);
     assert.equal(playlistMatchesActiveTags(playlist, tracksById, ['artist:Nobody']), false);
 });

@@ -148,6 +148,7 @@ function makeTrack(overrides: Partial<TrackInfo> = {}): TrackInfo {
         type: 'audio',
         title: 'Track One',
         artist: 'Artist',
+        artists: ['Artist'],
         filename: 'track-1.mp3',
         hasArtwork: false,
         durationSeconds: 60,
@@ -245,20 +246,20 @@ test(`${TAG} setActiveTags and activeTags_readonly stay in sync`, () => {
 function makeArtistLibrary(): InstanceType<typeof Library> {
     const library = new Library(makeCallbacks());
     (library as any).tracks = [
-        makeTrack({ id: 't1', artist: 'Kinkyshibby', tags: ['kinky', 'asmr'] }),
-        makeTrack({ id: 't2', artist: 'Someone Else', tags: ['asmr'] }),
+        makeTrack({ id: 't1', artist: 'Kinkyshibby', artists: ['Kinkyshibby'], tags: ['kinky', 'asmr'] }),
+        makeTrack({ id: 't2', artist: 'Someone Else, Co Author', artists: ['Someone Else', 'Co Author', 'kinkyshibby'], tags: ['asmr'] }),
     ];
     (library as any).videos = [];
     (library as any).albums = [makeAlbum({ id: 'a1', artist: 'Kinkyshibby', trackIds: ['t1'] })];
     (library as any).playlists = [
-        makePlaylist({ id: 'p1', entries: [{ trackId: 't2', artist: 'Playlist Artist' }] as any }),
+        makePlaylist({ id: 'p1', entries: [{ trackId: 't2', artist: 'Someone Else, Co Author' }] as any }),
     ];
     return library;
 }
 
-test(`${TAG} getAllArtists collects unique artists from tracks, albums and playlists`, () => {
+test(`${TAG} getAllArtists lists each artist of a track separately, once`, () => {
     const artists = (makeArtistLibrary() as any).getAllArtists();
-    assert.deepEqual(artists, ['Kinkyshibby', 'Playlist Artist', 'Someone Else']);
+    assert.deepEqual(artists, ['Co Author', 'Kinkyshibby', 'Someone Else']);
 });
 
 test(`${TAG} getSuggestions lists matching artists before tags`, () => {
@@ -278,14 +279,14 @@ test(`${TAG} getSuggestions excludes already active artist filters`, () => {
 
 test(`${TAG} an active artist filter narrows the track list`, () => {
     const library = makeArtistLibrary();
-    library.setActiveTags(['artist:kinkyshibby']);
+    library.setActiveTags(['artist:Someone Else']);
     const tracks = (library as any).filterTrackList((library as any).tracks);
-    assert.deepEqual(tracks.map((t: TrackInfo) => t.id), ['t1']);
+    assert.deepEqual(tracks.map((t: TrackInfo) => t.id), ['t2']);
 });
 
 test(`${TAG} artist and tag filters combine`, () => {
     const library = makeArtistLibrary();
-    library.setActiveTags(['artist:Kinkyshibby', 'asmr']);
+    library.setActiveTags(['artist:Kinkyshibby', 'kinky']);
     assert.deepEqual(
         (library as any).filterTrackList((library as any).tracks).map((t: TrackInfo) => t.id),
         ['t1'],
@@ -299,9 +300,9 @@ test(`${TAG} artist filters apply to albums and playlists`, () => {
     const library = makeArtistLibrary();
     library.setActiveTags(['artist:Kinkyshibby']);
     assert.deepEqual((library as any).getFilteredAlbums().map((a: AlbumInfo) => a.id), ['a1']);
-    assert.deepEqual((library as any).getFilteredPlaylists(), []);
+    assert.deepEqual((library as any).getFilteredPlaylists().map((p: PlaylistInfo) => p.id), ['p1']);
 
-    library.setActiveTags(['artist:Playlist Artist']);
+    library.setActiveTags(['artist:Co Author']);
     assert.deepEqual((library as any).getFilteredPlaylists().map((p: PlaylistInfo) => p.id), ['p1']);
     assert.deepEqual((library as any).getFilteredAlbums(), []);
 });
