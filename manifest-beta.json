@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/main/jellyfin-plugin/thumb.png",
     "versions": [
       {
+        "version": "1.10.0.2",
+        "changelog": "Beta build 1.10.0.2 from dev (commit 8eb6b46). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- fix(library): list each artist of a track separately (8eb6b46)",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/lumbar-spine-support/jellyfin-haptic-player/releases/download/beta/happy_1.10.0.2.zip",
+        "checksum": "8306611c7060b8944a8f507b3ead8dfd",
+        "timestamp": "2026-12-02T23:28:57Z"
+      },
+      {
         "version": "1.10.0.1",
         "changelog": "Beta build 1.10.0.1 from dev (commit 2114baf). Not released yet, may be unstable.",
         "targetAbi": "12.1.0.0",
