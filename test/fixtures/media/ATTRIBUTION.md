@@ -2,7 +2,7 @@
 
 ## Big Buck Bunny
 
-**File:** `BigBuckBunny_320x180.mp4`
+**Files:** `BigBuckBunny_320x180.mp4` and the audio taken from it (`BigBuckBunny_320x180.mp3`, `BigBuckBunny_dummy1-3.mp3`, `BigBuckBunny_credits.mp3`)
 
 **License:** [Creative Commons Attribution 3.0](http://creativecommons.org/licenses/by/3.0/)
 

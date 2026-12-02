@@ -55,12 +55,34 @@ function peopleOf(item: JellyfinItemDto, role: string): string[] {
     return [...new Set(names)];
 }
 
-/** Music artists; for films and episodes, which have none, the directors or else the producers. */
+function uniqueTrimmed(names: readonly string[]): string[] {
+    return [...new Set(names.map((name) => name.trim()).filter(Boolean))];
+}
+
+/** Directors, or else producers: films and episodes have no artists. */
+function crewOf(item: JellyfinItemDto): string[] {
+    const directors = peopleOf(item, 'Director');
+    return directors.length ? directors : peopleOf(item, 'Producer');
+}
+
+/**
+ * The individual artists. Audiobook libraries list each author as a person, while their
+ * `Artists` and `AlbumArtist` may be one joined string or only the first author.
+ */
+function artistsOf(item: JellyfinItemDto): string[] {
+    const authors = peopleOf(item, 'Author');
+    if (authors.length) return authors;
+    const artists = uniqueTrimmed(item.Artists ?? []);
+    if (artists.length) return artists;
+    const albumArtist = item.AlbumArtist?.trim();
+    return albumArtist ? [albumArtist] : crewOf(item);
+}
+
+/** Display artist: the authors, else the album artist, the artists, the directors or else the producers. */
 function artistOf(item: JellyfinItemDto): string {
-    const artist = item.AlbumArtist?.trim() || item.Artists?.join(', ') || '';
-    if (artist) return artist;
-    const people = peopleOf(item, 'Director');
-    return (people.length ? people : peopleOf(item, 'Producer')).join(', ');
+    const authors = peopleOf(item, 'Author');
+    if (authors.length) return authors.join(', ');
+    return item.AlbumArtist?.trim() || uniqueTrimmed(item.Artists ?? []).join(', ') || crewOf(item).join(', ');
 }
 
 function kindOf(item: JellyfinItemDto): VideoKind | undefined {
@@ -111,6 +133,7 @@ export function toTrack(item: JellyfinItemDto, scripts: HappyFunscriptListing[st
     const filename = item.Path ? basename(item.Path) : '';
     const durationSeconds = Math.max(0, Math.floor((item.RunTimeTicks ?? 0) / TICKS_PER_SECOND));
     const artworkTag = item.ImageTags?.Primary ?? null;
+    const albumArtist = item.AlbumArtist?.trim();
     const track: TrackInfo = {
         id: item.Id,
         type,
@@ -118,6 +141,8 @@ export function toTrack(item: JellyfinItemDto, scripts: HappyFunscriptListing[st
         filename,
         description: item.Overview ?? '',
         artist: artistOf(item),
+        artists: artistsOf(item),
+        ...(albumArtist ? { albumArtist } : {}),
         album: item.Album?.trim() ?? '',
         year: item.ProductionYear ? String(item.ProductionYear) : '',
         trackNumber: item.IndexNumber ?? null,

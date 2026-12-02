@@ -13,6 +13,7 @@ function track(overrides: Partial<TrackInfo>): TrackInfo {
         filename: 'file.mp3',
         description: '',
         artist: 'Artist',
+        artists: ['Artist'],
         album: 'Album',
         year: '',
         trackNumber: null,
@@ -48,6 +49,14 @@ test(`${TAG} the same album name by different artists makes separate albums`, ()
     ]);
     assert.deepEqual(albums.map((a) => [a.artist, a.trackIds]), [['One', ['a', 'c']], ['Two', ['b']]]);
     assert.deepEqual(albums.map((a) => a.id), [albumId('One', 'Album'), albumId('Two', 'Album')]);
+});
+
+test(`${TAG} the album artist groups tracks whose artists differ`, () => {
+    const albums = buildAlbums([
+        track({ id: 'a', artist: 'One', albumArtist: 'One' }),
+        track({ id: 'b', artist: 'One, Two', artists: ['One', 'Two'], albumArtist: 'One' }),
+    ]);
+    assert.deepEqual(albums.map((a) => [a.artist, a.trackIds]), [['One', ['a', 'b']]]);
 });
 
 test(`${TAG} tracks are ordered by number, then year, title and filename; unnumbered last`, () => {

@@ -29,7 +29,7 @@ export function albumId(artist: string, album: string): string {
 }
 
 /**
- * Group tracks by artist + album tag, ordered by track number.
+ * Group tracks by album artist (else artist) + album tag, ordered by track number.
  *
  * Jellyfin only builds album entities for Music libraries; HAPPY groups itself so audiobook
  * and mixed libraries get albums too.
@@ -40,7 +40,7 @@ export function buildAlbums(tracks: TrackInfo[]): AlbumInfo[] {
   for (const track of tracks) {
     // Episodes group by season (buildSeasons), whatever album tag they carry.
     if (track.kind === 'episode' || !track.album.trim()) continue;
-    const key = `${track.artist}\u0000${track.album}`;
+    const key = `${track.albumArtist || track.artist}\u0000${track.album}`;
     const bucket = albumMap.get(key) ?? [];
     bucket.push(track);
     albumMap.set(key, bucket);
@@ -103,7 +103,7 @@ export function buildSeasons(tracks: TrackInfo[]): AlbumInfo[] {
       const sorted = [...episodes].sort(compareTrackEntries);
       const first = sorted[0].episode!;
       const title = seasonTitle(first);
-      const artists = [...new Set(sorted.flatMap((track) => track.artist.split(', ')).filter(Boolean))];
+      const artists = [...new Set(sorted.flatMap((track) => track.artists))];
       const artist = artists.length > SEASON_ARTIST_LIMIT
         ? `${artists.slice(0, SEASON_ARTIST_LIMIT).join(', ')}, …`
         : artists.join(', ');

@@ -46,7 +46,7 @@ Edit your audio files with a tag editor such as [Kid3](https://kid3.sourceforge.
 | Field | What to put in it |
 | --- | --- |
 | Title | Title of the track |
-| Artist | Author or narrator |
+| Artist | Author or narrator; several as separate values, each becomes its own artist filter |
 | Album, Album Artist | Tracks with the same album and album artist become an album in HAPPY |
 | Track Number | Order of the tracks in an album |
 | Date | Year only, e.g. `2026` |

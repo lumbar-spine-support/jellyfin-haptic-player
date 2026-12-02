@@ -897,7 +897,7 @@ export class Library {
         let tracks = list;
         const allowedHapticTypes = [...this.hapticFilters];
         if (this.activeTags.length > 0) {
-            tracks = tracks.filter((t) => trackMatchesActiveTags(t.tags, this.activeTags, t.artist));
+            tracks = tracks.filter((t) => trackMatchesActiveTags(t.tags, this.activeTags, t.artists));
         }
         if (allowedHapticTypes.length > 0) {
             tracks = tracks.filter((t) => trackMatchesHapticFilters(t, allowedHapticTypes));
@@ -978,18 +978,15 @@ export class Library {
         return [...set].sort((a, b) => a.localeCompare(b));
     }
 
+    /** Albums and playlists are built from tracks, so the tracks' artists cover theirs too. */
     private getAllArtists(): string[] {
         const byLower = new Map<string, string>();
-        const add = (artist: string): void => {
-            const trimmed = artist.trim();
-            if (!trimmed) return;
-            const key = trimmed.toLowerCase();
-            if (!byLower.has(key)) byLower.set(key, trimmed);
-        };
-        for (const track of this.allMedia()) add(track.artist ?? '');
-        for (const album of this.albums) add(album.artist ?? '');
-        for (const playlist of this.playlists) {
-            for (const entry of playlist.entries) add(entry.artist ?? '');
+        for (const track of this.allMedia()) {
+            for (const artist of track.artists) {
+                const trimmed = artist.trim();
+                const key = trimmed.toLowerCase();
+                if (trimmed && !byLower.has(key)) byLower.set(key, trimmed);
+            }
         }
         return [...byLower.values()].sort((a, b) => a.localeCompare(b));
     }

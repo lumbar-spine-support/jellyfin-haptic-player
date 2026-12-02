@@ -278,7 +278,7 @@ export function countMediaMatches(
   return counts;
 }
 
-/** Artist filters are OR-ed together, since a single item rarely has more than one artist. */
+/** Artist filters are OR-ed together: an item matches when any of its artists is one of them. */
 function matchesArtists(available: Iterable<string>, artists: readonly string[]): boolean {
   if (artists.length === 0) return true;
   const normalized = new Set<string>();
@@ -289,11 +289,11 @@ function matchesArtists(available: Iterable<string>, artists: readonly string[])
 export function trackMatchesActiveTags(
   trackTags: readonly string[],
   activeTags: readonly string[],
-  trackArtist = '',
+  trackArtists: readonly string[] = [],
 ): boolean {
   if (activeTags.length === 0) return true;
   const { tags, artists } = splitActiveTags(activeTags);
-  if (!matchesArtists([trackArtist], artists)) return false;
+  if (!matchesArtists(trackArtists, artists)) return false;
   const normalizedTrackTags = new Set(trackTags.map((tag) => tag.toLowerCase()));
   return tags.every((tag) => normalizedTrackTags.has(tag.toLowerCase()));
 }
@@ -308,19 +308,18 @@ export function trackMatchesHapticFilters(
 }
 
 export function albumMatchesActiveTags(
-  album: Pick<AlbumInfo, 'trackIds'> & { artist?: string },
-  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & { artist?: string }>,
+  album: Pick<AlbumInfo, 'trackIds'>,
+  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & { artists?: readonly string[] }>,
   activeTags: readonly string[],
 ): boolean {
   if (activeTags.length === 0) return true;
   const { tags, artists } = splitActiveTags(activeTags);
   const available = new Set<string>();
   const availableArtists = new Set<string>();
-  if (album.artist) availableArtists.add(album.artist);
   for (const trackId of album.trackIds) {
     const track = tracksById.get(trackId);
     if (!track) continue;
-    if (track.artist) availableArtists.add(track.artist);
+    for (const artist of track.artists ?? []) availableArtists.add(artist);
     for (const tag of track.tags) {
       available.add(tag.toLowerCase());
     }
@@ -348,7 +347,7 @@ export function albumMatchesHapticFilters(
 
 export function playlistMatchesActiveTags(
   playlist: Pick<PlaylistInfo, 'entries'>,
-  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & { artist?: string }>,
+  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & { artists?: readonly string[] }>,
   activeTags: readonly string[],
 ): boolean {
   if (activeTags.length === 0) return true;
@@ -356,10 +355,9 @@ export function playlistMatchesActiveTags(
   const available = new Set<string>();
   const availableArtists = new Set<string>();
   for (const entry of playlist.entries) {
-    if (entry.artist) availableArtists.add(entry.artist);
     const track = tracksById.get(entry.trackId);
     if (!track) continue;
-    if (track.artist) availableArtists.add(track.artist);
+    for (const artist of track.artists ?? []) availableArtists.add(artist);
     for (const tag of track.tags) {
       available.add(tag.toLowerCase());
     }

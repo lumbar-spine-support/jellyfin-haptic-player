@@ -140,11 +140,11 @@ HAPPY_JELLYFIN_PASSWORD=…
 | Library | Jellyfin type | What it shows |
 | --- | --- | --- |
 | Videos | *Music Videos*, NFO metadata reader on | `<name>.nfo` sidecars (`<musicvideo>`) give Jellyfin **Tags** (`<tag>`), artists (`<artist>`), genres and a Markdown overview (`<plot>`); `VR180_*` clips test both VR layouts; `BigBuckBunny_320x180.*.funscript` cover all script types including subcategories |
-| Audio | *Books* | `BigBuckBunny_dummy1-3.mp3` carry multi-value ID3v2.4 genres (HAPPY shows them as tags), a Markdown comment (the overview, audiobooks only), track numbers for album grouping and cover art |
+| Audio | *Books* | `BigBuckBunny_dummy1-3.mp3` carry multi-value ID3v2.4 genres (HAPPY shows them as tags), a Markdown comment (the overview, audiobooks only), track numbers for album grouping and cover art; `BigBuckBunny_credits.mp3` has three artists and no album artist, which Jellyfin lists as three authors (HAPPY shows three artist filters) |
 
 Give each library its own path to the folder, for example two mounts of it. Libraries that share one path share their items, and the audio library then retypes the videos. Jellyfin's own *Tags* section stays empty for the audio files: no Jellyfin metadata reader fills Tags from audio files, which is why HAPPY also counts genres as tags. If you add or change an NFO after the first scan, use *Refresh metadata → Replace all metadata* on the item or library.
 
-The audio tags are written by `node scripts/tag-fixture-audio.mjs`. It keeps the audio frames and the cover art byte for byte and only rewrites the text frames; ffmpeg cannot write the multi-value genre frames Jellyfin needs.
+The audio tags are written by `node scripts/tag-fixture-audio.mjs`. It keeps the audio frames and the cover art byte for byte and only rewrites the text frames; ffmpeg cannot write the multi-value genre and artist frames Jellyfin needs.
 
 ## Code map
 
