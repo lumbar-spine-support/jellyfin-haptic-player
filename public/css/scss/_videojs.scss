@@ -18,6 +18,8 @@
      --media-popup-radius: var(--bs-border-radius-lg);
      --media-dialog-radius: var(--bs-border-radius-xl);
      --media-ring: var(--bs-focus-ring-color);
+     /* The bars hold play, favorite and queue, which must work before the first play (the centre play button is hidden). */
+     --media-controls-before-start: visible;
  }
 
  #player-slot-a,
