@@ -67,4 +67,12 @@ First overwrite the skin files.
 npx shadcn@latest add @videojs/video --overwrite --yes
 ```
 
-Then check with git diff what has changed and reintegrate custom changes.
+Then check with git diff what has changed and reintegrate custom changes. The command also bumps `@videojs/html` in `package.json` and the lockfile. Run `npm run typecheck`, `npm run build` and `npm test` afterwards, and look at the player in the local Jellyfin (hard-reload, the browser caches the CSS).
+
+Our deviations from the upstream files (all of them are lost on overwrite):
+
+- `video/skin.ts`: `@videojs/html/i18n` (defines `<media-text>`; the upstream `ui/text` import is missing from the published package) and `@videojs/html/ui/popover` (queue popover) are imported. The compat icons are replaced by Bootstrap Icons (`stripBootstrapClassesFromSource`), plus the `favorite-*`, `loop`, `phone`, `queue`, `repeat-one`, `skip-*` and `vr-*` icons.
+- `video/skin.html`: `<media-favorite-button>`, the VR buttons, `<media-chapter-snap>`, the `media-time-slider-value-current` value, both `<media-skip-button>`s, the queue button and popover, the *Audio track* / *Subtitles* / *Playback info* menu items and the `.media-playback-info` overlay. The skin's own `<media-title>` is left out: `.player-meta` shows the title.
+- `video/skin.css`: `.media-button` and `.media-time-toggle` take their radius from `--media-control-radius`, `.media-button:focus-visible` draws a Bootstrap focus ring (`box-shadow`), and `.media-slider-thumbnail[data-hidden]` is hidden.
+- `video/element.ts`, `skins/define-skin.ts` and the `ui/`, `features/` and `player.ts` files are ours and not touched by the command.
+- `public/css/scss/_videojs.scss` sets `--media-controls-before-start: visible`, because the bars hold play, favorite and queue.
