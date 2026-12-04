@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/main/jellyfin-plugin/thumb.png",
     "versions": [
       {
+        "version": "1.10.1.1",
+        "changelog": "Beta build 1.10.1.1 from dev (commit 64eef61). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- chore(deps): update videojs skin (64eef61)\n- fix(library): list each artist of a track separately (1354f53)",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/lumbar-spine-support/jellyfin-haptic-player/releases/download/beta/happy_1.10.1.1.zip",
+        "checksum": "9a3523ac98c3c77fc5767ca65db03b8f",
+        "timestamp": "2026-12-04T15:23:29Z"
+      },
+      {
         "version": "1.10.1.0",
         "changelog": "## [1.10.1](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.10.0...v1.10.1) (2026-12-01)\n\n\n### Bug Fixes\n\n* **deps:** Bump the npm-minor-patch group with 3 updates ([1ebeaf6](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/1ebeaf69f3e5fed94200b82a7c94adfab77c5932))\n\nInstall or update HAPPY through its Jellyfin plugin repository: https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/jellyfin-plugin-repository/manifest.json (Dashboard → Plugins → Repositories), or download `happy_1.10.1.0.zip` below.",
         "targetAbi": "12.1.0.0",
