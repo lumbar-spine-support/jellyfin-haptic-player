@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.2](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.10.1...v1.10.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** Bump the npm-minor-patch group with 4 updates ([12b9f3c](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/12b9f3c1d511f762fc7da690ab1d5aa760144ee6))
+
 ## [1.10.1](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.10.0...v1.10.1) (2026-12-01)
 
 
