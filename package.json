@@ -27,7 +27,7 @@
     "test:plugin": "node scripts/dev-jellyfin.mjs test-plugin"
   },
   "dependencies": {
-    "@videojs/html": "^10.7.0",
+    "@videojs/html": "^10.7.1",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.2",
     "buttplug": "^5.0.2",
@@ -44,12 +44,12 @@
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
     "js-yaml": "^5.5.0",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "sass": "^1.108.2",
-    "source-map-js": ">=1.2.4",
+    "source-map-js": ">=1.3.0",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "engines": {
     "node": ">=22.9"
