@@ -1,0 +1,13 @@
+<div class="card track-card person-card text-light border-0 text-decoration-none h-100">
+    <a href="{{href}}" class="d-block track-art-link placeholder-glow">
+        <img src="{{artSrc}}" data-morph="art" class="rounded track-art placeholder" alt="{{name}}" loading="lazy" decoding="async"
+            onerror="this.onerror=null;this.src='{{{fallbackArt}}}'">
+    </a>
+    <div class="card-body p-2 d-flex flex-column">
+        <div class="card-title mb-0 fw-semibold text-truncate small">{{name}}</div>
+        <div class="text-muted text-truncate" style="font-size:.75rem">{{roles}}</div>
+        <div class="mt-auto d-flex align-items-center justify-content-between gap-2" data-card-actions>
+            <span class="text-muted text-truncate d-flex align-items-center person-counts" data-person-counts></span>
+        </div>
+    </div>
+</div>

@@ -75,6 +75,8 @@ Put an NFO file named like the video (`<video name>.nfo`) next to it:
 
 The controls next to the search box limit the library by media type, by toy type (only items with scripts for all selected toys) and to your favorites, and sort it. **Shuffle** in the sort menu shows the library in a random order. Items without a value, such as playlists without a year, are always listed last. HAPPY remembers your choices in the browser.
 
+Typing in the search box also suggests artists. An artist filter finds everything a person is credited on in Jellyfin: the artists and album artists of music, the authors of audiobooks and everyone under *People* of a video, actors included.
+
 **Album Display** under *Appearance* in the settings decides how albums appear in the library: **Albums + Tracks**, **Albums only** or **Tracks only**. An album with a single track always shows as just the track.
 
 ## Movies and TV series
@@ -86,9 +88,26 @@ Items of Jellyfin's **Movies** and **Shows** libraries get their own media filte
 - **TV Season Display** in the settings works like *Album Display*: **Seasons + Episodes**, **Seasons only** or **Episodes only**. A season with a single episode shows as just the episode.
 - Episodes are listed as `S03E09 Episode name – Series`. Turn off **Append Series Name to Episodes** in the settings to leave out the series name.
 
+## People
+
+The people button next to the tag view lists everyone credited on your media: music artists, authors, directors, actors and the other people Jellyfin lists. Each card shows the person's picture from Jellyfin, their roles and how many albums, audio files, playlists, videos, movies and TV episodes they appear in. The search box narrows the cards by name, and selected tags narrow them to people with matching media.
+
+The **⋯** menu of a person has **Apply filter**, which adds their artist filter and goes back to the card, list or tag view you used last, and **Jump to Jellyfin**.
+
+Clicking a person opens their page with their picture and the biography from Jellyfin:
+
+- the big button plays everything of theirs in random order
+- the funnel button applies their filter, like **Apply filter**
+- the heart marks them as a favorite in Jellyfin
+- the arrow button opens them in Jellyfin
+
+## Jump to Jellyfin
+
+The **⋯** menu of audio files, videos, playlists, albums and people has **Jump to Jellyfin**, which opens the item's page in Jellyfin's web app in a new tab. Albums only have it when Jellyfin knows the album too, which needs all its tracks on the same Jellyfin album; a TV season opens the season.
+
 ## Favorites
 
-HAPPY uses the favorites of your Jellyfin account, so they are the same ones Jellyfin's own apps show. Click a heart to add or remove a favorite. Audio files, videos and playlists can be favorites. Albums have no heart of their own; with the favorites filter on, an album shows when one of its tracks is a favorite.
+HAPPY uses the favorites of your Jellyfin account, so they are the same ones Jellyfin's own apps show. Click a heart to add or remove a favorite. Audio files, videos, playlists and people can be favorites. Albums have no heart of their own; with the favorites filter on, an album shows when one of its tracks is a favorite.
 
 Favorites you change in another app show up in HAPPY after a page reload.
 

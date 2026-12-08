@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { login, skip, type JellyfinSession } from './session';
-import { loadLibrary, setFavorite } from '../../../src/client/jellyfin/library';
+import { loadFavoritePeople, loadItem, loadLibrary, loadServerId, setFavorite } from '../../../src/client/jellyfin/library';
 import { imageUrl, streamUrl, trickplaySheetUrl, trickplayVtt } from '../../../src/client/jellyfin/urls';
 import { DEFAULT_FUNSCRIPT_SUFFIXES } from '../../../src/shared/funscriptNames';
 import type { LibraryResponse, TrackInfo } from '../../../src/shared/types';
@@ -84,6 +84,39 @@ test('[jellyfin-library] every artist of a track is listed on its own', { skip }
         assert.equal(new Set(track.artists).size, track.artists.length, 'each artist once');
         assert.equal(track.artists.length > 0, track.artist.length > 0);
     }
+});
+
+test('[jellyfin-library] people are well-formed and each finds the media they are credited on', { skip }, (t) => {
+    if (library.people.length === 0) return t.skip('no people credited on media visible to the test user');
+    const ids = new Set(media.map((track) => track.id));
+    const names = new Set<string>();
+    for (const person of library.people) {
+        assert.match(person.id, /^[0-9a-f]{32}$/);
+        assert.ok(person.name.length > 0 && person.name === person.name.trim());
+        assert.ok(!names.has(person.name.toLowerCase()), 'each name once');
+        names.add(person.name.toLowerCase());
+        assert.ok(person.roles.length > 0);
+        assert.ok(person.trackIds.length > 0 && person.trackIds.every((id) => ids.has(id)));
+    }
+    console.log(`# ${library.people.length} people`);
+});
+
+test('[jellyfin-library] a person loads as an item, with a picture when Jellyfin has one', { skip }, async (t) => {
+    const person = library.people.find((candidate) => candidate.imageTag) ?? library.people[0];
+    if (!person) return t.skip('no people credited on media visible to the test user');
+    const item = await loadItem(session, person.id);
+    assert.equal(item.Id, person.id);
+    assert.equal(typeof (item.Overview ?? ''), 'string');
+    if (!person.imageTag) return;
+    const res = await fetch(imageUrl(serverUrl(), person.id, person.imageTag));
+    await res.body?.cancel();
+    assert.equal(res.status, 200);
+});
+
+test('[jellyfin-library] favorite people and the server id load', { skip }, async () => {
+    const favorites = await loadFavoritePeople(session);
+    assert.ok([...favorites].every((id) => /^[0-9a-f]{32}$/.test(id)));
+    assert.match(await loadServerId(session), /^[0-9a-f]{32}$/);
 });
 
 // Jellyfin keeps the authors of an audiobook as people; its artist fields may join them or keep only the first.

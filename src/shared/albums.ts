@@ -52,6 +52,9 @@ export function buildAlbums(tracks: TrackInfo[]): AlbumInfo[] {
       const sortedTracks = [...albumTracks].sort(compareTrackEntries);
       // Only tracks that actually carry a cover; otherwise the client would request a guaranteed 404.
       const coverTrack = sortedTracks.find((track) => track.hasArtwork) ?? null;
+      // Jellyfin's own album, when all tracks are on the same one.
+      const jellyfinIds = new Set(sortedTracks.map((track) => track.albumId));
+      const [jellyfinId] = jellyfinIds;
 
       return {
         id: albumId(artist, album),
@@ -64,6 +67,7 @@ export function buildAlbums(tracks: TrackInfo[]): AlbumInfo[] {
         trackIds: sortedTracks.map((track) => track.id),
         trackCount: sortedTracks.length,
         coverTrackId: coverTrack?.id ?? null,
+        ...(jellyfinIds.size === 1 && jellyfinId ? { jellyfinId } : {}),
       } satisfies AlbumInfo;
     })
     .sort((a, b) => a.title.localeCompare(b.title));
@@ -121,6 +125,7 @@ export function buildSeasons(tracks: TrackInfo[]): AlbumInfo[] {
         trackCount: sorted.length,
         coverTrackId: coverTrack?.id ?? null,
         ...(first.seriesId && first.seriesArtworkTag ? { artwork: { itemId: first.seriesId, tag: first.seriesArtworkTag } } : {}),
+        ...(first.seasonId || first.seriesId ? { jellyfinId: first.seasonId || first.seriesId } : {}),
       } satisfies AlbumInfo;
     })
     .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
