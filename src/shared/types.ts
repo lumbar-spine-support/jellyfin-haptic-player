@@ -254,7 +254,6 @@ export interface ClientSettings {
   /** The navbar shows the sign-out button. */
   showLogoutButton: boolean;
   funscriptInterpolationMethod: InterpolationMethod;
-  funscriptColorGradient: boolean;
   cardViewForceSquareArtwork: boolean;
   /** Portrait artwork spans 2×2 grid cells instead of one. */
   cardViewLargePortraitArtwork: boolean;

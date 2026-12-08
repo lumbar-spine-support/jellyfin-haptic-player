@@ -5,6 +5,7 @@ import '../ui/vr-buttons';
 import '../ui/skip-button';
 import '../ui/queue';
 import '../ui/chapter-snap';
+import '../ui/funscript-graph';
 import '../ui/time-slider.css';
 import '../ui/playback-info.css';
 import skinHTML from './skin.html';

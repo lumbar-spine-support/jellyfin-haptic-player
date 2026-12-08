@@ -3,7 +3,8 @@ import type { PreparedScript } from '../../../../shared/interpolation';
 import { ROLE_ICON_CLASSES } from '../icons';
 import type { PlaybackSession } from '../../player';
 import { emptyStateHtml, scriptRowHtml } from './templates';
-import { curvePoints, decimateCurve, heatColor, MediaClock } from './geometry';
+import { intensityColor, pointIntensity } from '../../../../shared/heat';
+import { curvePoints, decimateCurve, MediaClock } from './geometry';
 
 interface ScriptRenderer {
   channel: HapticChannel;
@@ -43,8 +44,6 @@ export class Visualization {
   private visible = true;
   private readonly mediaClock = new MediaClock();
   private readonly resizeObserver = new ResizeObserver(() => this.resizeCanvases());
-  private colors = { line: '#6c757d' };
-  private colorGradient = false;
 
   /** Seconds shown around the playhead; null (or a window longer than the track) shows the whole track. */
   windowSeconds: number | null = null;
@@ -61,11 +60,6 @@ export class Visualization {
         this.startLoop();
       }
     });
-    new MutationObserver(() => {
-      this.refreshColors();
-      this.redraw();
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme', 'class'] });
-    this.refreshColors();
   }
 
   /** Timeline of the player shown on the file page, which may not be the playing one. */
@@ -130,7 +124,6 @@ export class Visualization {
       this.resizeObserver.observe(canvas);
     }
 
-    this.refreshColors();
     this.setVisible(this.visible);
     this.resizeCanvases();
   }
@@ -159,12 +152,6 @@ export class Visualization {
 
   onSeek(handler: (time: number) => void): void {
     this.seekHandler = handler;
-  }
-
-  /** Colour the graph by movement speed instead of a single theme colour. */
-  setColorGradient(enabled: boolean): void {
-    this.colorGradient = enabled;
-    this.redraw();
   }
 
   isLocked(): boolean {
@@ -209,14 +196,6 @@ export class Visualization {
     }
   }
 
-  private refreshColors(): void {
-    const style = getComputedStyle(document.documentElement);
-    const read = (name: string, fallback: string): string => style.getPropertyValue(name).trim() || fallback;
-    this.colors = {
-      line: read('--bs-secondary', '#6c757d'),
-    };
-  }
-
   private resizeCanvases(): void {
     const dpr = window.devicePixelRatio || 1;
     for (const r of this.renderers) {
@@ -251,7 +230,7 @@ export class Visualization {
 
     const drawn = empty
       ? ''
-      : `${startSec}|${endSec}|${duration}|${W}x${H}@${canvas.width}x${canvas.height}|${this.colorGradient}|${this.colors.line}`;
+      : `${startSec}|${endSec}|${duration}|${W}x${H}@${canvas.width}x${canvas.height}`;
     if (drawn && drawn === r.drawn && prepared === r.drawnScript) {
       this.placeCursor(r, toX(currentTime * 1000));
       return;
@@ -283,13 +262,13 @@ export class Visualization {
       msPerPixel,
     );
     if (points.length > 1) {
-      ctx.lineWidth = this.colorGradient ? 1.5 : 1;
+      ctx.lineWidth = 1.5;
       ctx.lineJoin = 'round';
       let color = '';
       for (let i = 1; i < points.length; i++) {
         const prev = points[i - 1]!;
         const point = points[i]!;
-        const next = this.colorGradient ? heatColor(point.speed) : this.colors.line;
+        const next = intensityColor(pointIntensity(prepared, r.channel, point.pos, point.speed));
         // Consecutive segments of the same colour share one path.
         if (next !== color) {
           if (color) ctx.stroke();

@@ -1,0 +1,48 @@
+@layer components {
+    @scope (.media-skin) {
+        /* Sits on top of the time slider's track, six spacings tall; pointer events reach the slider. */
+        .media-funscript-graph {
+            position: absolute;
+            inset-inline: 0;
+            bottom: calc(50% + var(--media-spacing));
+            height: calc(var(--media-spacing) * 6);
+            opacity: 0.7;
+            pointer-events: none;
+
+            &[data-empty] {
+                display: none;
+            }
+
+            svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+                overflow: visible;
+            }
+
+            .media-funscript-graph-line {
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 2px;
+                stroke-linejoin: round;
+                stroke-linecap: round;
+            }
+
+            .media-funscript-graph-fade-top {
+                stop-color: currentColor;
+                stop-opacity: 0.6;
+            }
+
+            .media-funscript-graph-fade-bottom {
+                stop-color: currentColor;
+                stop-opacity: 0;
+            }
+        }
+
+        @media (forced-colors: active) {
+            .media-funscript-graph {
+                display: none;
+            }
+        }
+    }
+}

@@ -168,7 +168,11 @@ If your funscripts use another naming pattern, such as `file-prostate.funscript`
 
 ### Timelines
 
-The file page draws a timeline per funscript. Use the buttons next to it to zoom in around the playhead, hide the timelines, or unlock seeking by clicking a timeline.
+The file page draws a timeline per funscript, coloured by intensity from blue (low) to red (high). What counts as intensity depends on the script type: for *Stroker* and *Machine* scripts it is the movement speed, relative to the fast end of that script (its 98th-percentile speed, so a single glitchy jump does not count); for all other types it is the position. Use the buttons next to the timelines to zoom in around the playhead, hide them, or unlock seeking by clicking a timeline.
+
+### Graph above the progress bar
+
+While a toy is connected, a graph above the player's progress bar shows the intensity of the scripts that drive it, like the "most replayed" graph on YouTube. With several scripts, each point takes the highest of them. The graph follows as you connect toys or change assignments, and is hidden while no toy is connected. Turn it off with **Funscript Graph Above Seek Bar** under *Appearance* in the settings.
 
 ### Auto funscript
 

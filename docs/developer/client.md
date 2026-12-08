@@ -118,7 +118,7 @@ sequenceDiagram
 
 The settings need a signed-in user, so `init()` signs in before it fetches them. User settings live in `localStorage` (all keys start with `happy-`). The plugin's values from `/Happy/Config` (edited on its dashboard page) are only **defaults** for keys that have no stored value. Simple values go through `storedSetting(key, fallback)` in `utils/storedSetting.ts`, which parses to the fallback's type.
 
-The settings panel is wired by small modules instead of `App`: `components/settings/intiface.ts` (address, scheme, Connect), `components/settings/haptics.ts` (delay and update-rate sliders), `components/settings/toggle.ts` (blur and color-gradient switches) and `components/haptic/dglab/pairingPanel.ts` (DG-Lab relay and QR code).
+The settings panel is wired by small modules instead of `App`: `components/settings/intiface.ts` (address, scheme, Connect), `components/settings/haptics.ts` (delay and update-rate sliders), `components/settings/toggle.ts` (blur, funscript heat and keep-screen-on switches) and `components/haptic/dglab/pairingPanel.ts` (DG-Lab relay and QR code).
 
 Auto-reconnect: `happy-intiface-last-state` / `happy-dglab-last-state` become `connected` on a successful connection and `disconnected` only on an explicit Disconnect click. `happy-dglab-last-seen` is refreshed on every relay frame (heartbeats every 30 s) and on `pagehide`; DG-Lab reconnects only while it is younger than `DGLAB_DETACH_GRACE_MS` (`src/shared/dglab.ts`), otherwise the section stays *Disconnected*.
 
@@ -276,6 +276,7 @@ The `@/components/videojs/` folder holds the ejected Video.js skin and small fea
 | Skip prev/next | `features/skip.ts` | `PlaybackController` registers itself with `setSkipTarget` |
 | Chapters & thumbnails | `features/chapters.ts` | `PlaybackSession.loadSlot` → `setMediaChapters` / `setMediaStoryboard` replace default `<track kind="chapters">` and `<track kind="metadata" label="thumbnails">` elements pointing at the client-generated `blob:` WebVTT (chapters; trickplay thumbnails with `#xywh=` cues into Jellyfin's sheets, cropped to one eye for VR180). `<media-time-slider-chapters>`, `<media-time-slider-chapter-title>` and `<media-slider-thumbnail>` render them natively; `ui/chapter-snap.ts` snaps slider presses to `chaptersCues` |
 | VR180 view | `features/vr.ts`, `ui/vr-buttons.ts` | Reacts to `data-vr-format` set by `PlaybackSession.loadSlot` |
+| Funscript graph | `features/funscript-graph.ts`, `ui/funscript-graph.ts` | `FunscriptGraph` (`components/player/funscriptGraph.ts`) replaces each slot's `funscript-graph` app text track (`store.addTextTrack`) with one cue per slice (300) carrying the intensity, from the scripts assigned to a connected toy (`haptics.hasFeaturesFor`), merged by maximum. `<media-funscript-graph>` reads those cues from the store (`selectTextCues`, `watchTextCues`) and draws a smooth SVG line with a fading fill above the time slider; the slider itself is untouched. Intensity is per script type (`shared/heat.ts`): speed relative to the script's 98th-percentile speed for `stroker`/`machine`, position otherwise; the timelines colour by it too. Each script's profile is kept per duration, so a toy or assignment change only re-merges |
 
 ## VR180 playback
 

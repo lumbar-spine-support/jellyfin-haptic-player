@@ -72,11 +72,6 @@ public class PluginConfiguration : BasePluginConfiguration
     public string FunscriptInterpolationMethod { get; set; } = "pchip";
 
     /// <summary>
-    /// Gets or sets a value indicating whether the timeline graph is coloured by movement speed by default.
-    /// </summary>
-    public bool FunscriptColorGradient { get; set; }
-
-    /// <summary>
     /// Gets or sets a value indicating whether card artwork is cropped to a square.
     /// </summary>
     public bool CardViewForceSquareArtwork { get; set; }

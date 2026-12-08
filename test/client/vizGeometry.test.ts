@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MediaClock, curvePoints, decimateCurve, heatColor, HEAT_MAX_SPEED } from '../../src/client/components/haptic/visualization/geometry';
+import { MediaClock, curvePoints, decimateCurve } from '../../src/client/components/haptic/visualization/geometry';
 import { prepareScript, type InterpolationMethod } from '../../src/shared/interpolation';
 
 const TAG = '[client:vizGeometry]';
@@ -43,11 +43,6 @@ test(`${TAG} curve is empty outside the script span`, () => {
     assert.deepEqual(curvePoints(prepareScript([], 'pchip'), 0, 100, 1), []);
 });
 
-test(`${TAG} heatColor runs from blue to red and saturates`, () => {
-    assert.equal(heatColor(0), 'hsl(240, 90%, 55%)');
-    assert.equal(heatColor(HEAT_MAX_SPEED), 'hsl(0, 90%, 55%)');
-    assert.equal(heatColor(HEAT_MAX_SPEED * 3), heatColor(HEAT_MAX_SPEED));
-});
 
 test(`${TAG} MediaClock extrapolates while playing and freezes when paused`, () => {
     let now = 1000;

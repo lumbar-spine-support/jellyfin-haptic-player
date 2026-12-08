@@ -109,6 +109,11 @@ export class PlaybackSession {
         return this.slots[this.activeIndex].request;
     }
 
+    /** Track loaded in slot `index` (the order of `stores`), or null while it is empty. */
+    trackIdAt(index: number): string | null {
+        return this.slots[index]?.request?.id ?? null;
+    }
+
     get focusedTrackId(): string | null {
         return this.slots[this.focusIndex].request?.id ?? null;
     }

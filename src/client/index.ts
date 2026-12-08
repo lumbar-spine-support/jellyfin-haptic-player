@@ -18,6 +18,7 @@ import { bindPairingPanel } from './components/haptic/dglab/pairingPanel';
 import { DglabSandbox } from './components/haptic/dglab/sandboxView';
 import { setLogLevel } from './utils/logger';
 import { FunscriptSync, type LoadedScript } from './components/funscriptSync';
+import { FunscriptGraph } from './components/player/funscriptGraph';
 import { prepareScript } from '../shared/interpolation';
 import { mergeChapters, normalizeChapters, type RawChapter } from '../shared/chapters';
 import { DEFAULT_FUNSCRIPT_SUFFIXES, parseFunscriptChapters } from '../shared/funscriptNames';
@@ -76,7 +77,6 @@ const FALLBACK_SETTINGS: ClientSettings = {
   debugLogging: false,
   showLogoutButton: true,
   funscriptInterpolationMethod: 'pchip',
-  funscriptColorGradient: false,
   cardViewForceSquareArtwork: false,
   cardViewLargePortraitArtwork: true,
   cardViewWideLandscapeArtwork: true,
@@ -128,6 +128,7 @@ class App {
   private readonly deviceAssignments: DeviceAssignment[] = [];
   private trackChannels: HapticChannel[] = [];
   private readonly viz: Visualization;
+  private readonly funscriptGraph: FunscriptGraph;
   private readonly library: Library;
   private readonly detail: DetailView;
   private readonly router: Router;
@@ -157,6 +158,7 @@ class App {
     this.intifaceSync = this.createSyncEngine(this.buttplug);
     this.deviceStatus = new DeviceStatus(this.haptics);
     this.viz = new Visualization(session);
+    this.funscriptGraph = new FunscriptGraph(session, this.haptics);
     this.viz.onSeek((time) => { void session.focusedStore.seek(time); });
 
     this.router = new Router({
@@ -261,8 +263,8 @@ class App {
     bindIntifaceSettings(this.buttplug, this.settings.autoReconnectIntiface);
     bindToggle('#blur-content-toggle', 'happy-blur-content', this.settings.blurContent,
       (enabled) => document.body.classList.toggle('blur-content', enabled));
-    bindToggle('#color-gradient-toggle', 'happy-color-gradient', this.settings.funscriptColorGradient,
-      (enabled) => this.viz.setColorGradient(enabled));
+    bindToggle('#funscript-graph-toggle', 'happy-funscript-graph', true,
+      (enabled) => this.funscriptGraph.setEnabled(enabled));
     bindToggle('#keep-screen-on-toggle', 'happy-keep-screen-on', true, this.setKeepScreenOn);
     bindSelect('#album-display-select', 'happy-album-display', 'albums-tracks', isAlbumDisplayMode,
       (mode) => this.library.setAlbumDisplay(mode));
@@ -857,7 +859,9 @@ class App {
       const channel: HapticChannel = { type: fsInfo.type, ...(fsInfo.sub ? { sub: fsInfo.sub } : {}) };
       const loaded = fetchFunscript(track, fsInfo).then((funscript) => {
         chapterLists.push(parseFunscriptChapters(funscript));
-        return { channel, prepared: prepareScript(funscript.actions, this.settings.funscriptInterpolationMethod) };
+        const script: LoadedScript = { channel, prepared: prepareScript(funscript.actions, this.settings.funscriptInterpolationMethod) };
+        this.funscriptGraph.addScript(track.id, script);
+        return script;
       }).catch((err: unknown) => {
         console.warn(`[player] Failed to load funscript ${fsInfo.filename}:`, err);
         return null;

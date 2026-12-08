@@ -30,7 +30,6 @@ This only narrows what HAPPY shows, playlists included. It does not grant access
 | Haptic delay (ms) *(user)* | `0` | Shifts the haptics against the media to keep them in sync. |
 | Delay slider range (ms) | `500` | The delay sliders in HAPPY go from minus to plus this value. |
 | Interpolation between funscript points | Smooth (pchip) | How haptics and the timeline move between funscript points: smooth, linear, or none (hold each position until the next point). Strokers treat smooth as linear. |
-| Colour the timeline by speed *(user)* | off | Colour the timeline graph on a heat scale by movement speed (blue = slow, red = fast). |
 | Reconnect to Intiface on page load | on | Reconnect to Intiface on page load if it was connected when the page was last used. |
 
 ## Auto funscript

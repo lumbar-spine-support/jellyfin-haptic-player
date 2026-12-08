@@ -82,10 +82,6 @@ public sealed record ClientSettings
     [JsonPropertyName("funscriptInterpolationMethod")]
     public string FunscriptInterpolationMethod { get; init; } = DefaultInterpolationMethod;
 
-    /// <summary>Gets a value indicating whether the timeline is coloured by speed.</summary>
-    [JsonPropertyName("funscriptColorGradient")]
-    public bool FunscriptColorGradient { get; init; }
-
     /// <summary>Gets a value indicating whether card artwork is cropped to a square.</summary>
     [JsonPropertyName("cardViewForceSquareArtwork")]
     public bool CardViewForceSquareArtwork { get; init; }
@@ -152,7 +148,6 @@ public sealed record ClientSettings
             DebugLogging = config.DebugLogging,
             ShowLogoutButton = config.ShowLogoutButton,
             FunscriptInterpolationMethod = InterpolationMethods.Contains(method) ? method : DefaultInterpolationMethod,
-            FunscriptColorGradient = config.FunscriptColorGradient,
             CardViewForceSquareArtwork = config.CardViewForceSquareArtwork,
             CardViewLargePortraitArtwork = config.CardViewLargePortraitArtwork,
             CardViewWideLandscapeArtwork = config.CardViewWideLandscapeArtwork,
