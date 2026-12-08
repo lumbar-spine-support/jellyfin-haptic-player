@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/main/jellyfin-plugin/thumb.png",
     "versions": [
       {
+        "version": "1.11.0.1",
+        "changelog": "Beta build 1.11.0.1 from dev (commit 6d0f429). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- feat(player): color the seek bar by funscript heat (6d0f429)",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/lumbar-spine-support/jellyfin-haptic-player/releases/download/beta/happy_1.11.0.1.zip",
+        "checksum": "1245e31d1a18c6be9ed9db720b735275",
+        "timestamp": "2026-12-08T17:18:13Z"
+      },
+      {
         "version": "1.11.0.0",
         "changelog": "## [1.11.0](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.10.2...v1.11.0) (2026-12-08)\n\n\n### Features\n\n* **library:** add a people view and person pages ([40cc480](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/40cc480f77d82b62ff94a2e9d498f348fe9871b1))\n* **player:** resume the last played file after a reload ([bb77b39](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/bb77b39b4128f43168e7242f047a61e00a2ca01c))\n\n\n### Bug Fixes\n\n* **library:** list each artist of a track separately ([838f3bf](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/838f3bf02f184125e71fd2118ebdcbcddb60925d))\n* navbar layout for small width ([db1e3e0](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/db1e3e04842617471a6b7824d2b445cb8ed5ab47))\n\nInstall or update HAPPY through its Jellyfin plugin repository: https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/jellyfin-plugin-repository/manifest.json (Dashboard → Plugins → Repositories), or download `happy_1.11.0.0.zip` below.",
         "targetAbi": "12.1.0.0",
