@@ -2,16 +2,23 @@
     @scope (.media-skin) {
         /* Lies over the track, at its height, and lets pointer events through to the slider. */
         .media-funscript-heat-markers {
+            --funscript-heat-progress: var(--media-slider-fill, 0%);
             position: absolute;
             inset-inline: 0;
             height: var(--media-spacing);
             border-radius: 9999px;
             overflow: hidden;
             pointer-events: none;
-            /* Played time in full colour, the rest dimmed, so progress stays readable without the fill. */
-            mask-image: linear-gradient(to right,
-                    #000 var(--media-slider-fill, 0%),
-                    rgb(0 0 0 / 0.45) var(--media-slider-fill, 0%));
+            /*
+             * Played time in full colour and the rest dimmed, so progress stays readable without the
+             * fill; intersected with the chapter segments, so the gaps between chapters stay empty.
+             */
+            mask-image:
+                linear-gradient(to right,
+                    #000 var(--funscript-heat-progress),
+                    rgb(0 0 0 / 0.45) var(--funscript-heat-progress)),
+                var(--funscript-heat-chapters, linear-gradient(#000, #000));
+            mask-composite: intersect;
 
             &[data-empty] {
                 display: none;
@@ -28,9 +35,7 @@
         }
 
         .media-time-slider[data-dragging] .media-funscript-heat-markers {
-            mask-image: linear-gradient(to right,
-                    #000 var(--media-slider-pointer, 0%),
-                    rgb(0 0 0 / 0.45) var(--media-slider-pointer, 0%));
+            --funscript-heat-progress: var(--media-slider-pointer, 0%);
         }
 
         @media (forced-colors: active) {

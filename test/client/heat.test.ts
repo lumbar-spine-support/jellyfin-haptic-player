@@ -47,8 +47,9 @@ test(`${TAG} a PCHIP slice finds the peak speed between its edges`, () => {
     for (let slice = 0; slice < 5; slice++) {
         let sampled = 0;
         for (let ms = slice * 200; ms <= (slice + 1) * 200; ms += 1) {
-            const k = actions.findLastIndex((a, i) => i < actions.length - 1 && a.at <= ms);
-            sampled = Math.max(sampled, segmentSpeed(script, Math.min(k, actions.length - 2), ms));
+            let k = 0;
+            while (k < actions.length - 2 && actions[k + 1]!.at <= ms) k++;
+            sampled = Math.max(sampled, segmentSpeed(script, k, ms));
         }
         assert.ok(profile[slice]! >= sampled - 1e-3, `slice ${slice}: ${profile[slice]} >= ${sampled}`);
         near(profile[slice]!, sampled, 2);
