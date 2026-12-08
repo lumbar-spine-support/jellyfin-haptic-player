@@ -468,6 +468,45 @@ $settings-font-size: 0.875rem;
   }
 }
 
+// The buttons stay on the brand's row at any width: the brand's slot takes the space they leave (a
+// size container has no width of its own) and the wordmark goes, keeping the logo, once that space
+// is too small for it. So the wordmark stays as long as it fits, whichever buttons are shown.
+.navbar>.container-fluid {
+  flex-wrap: nowrap;
+}
+
+// The slot measures the free space; the link inside is only as wide as logo and wordmark, so the
+// free space is not part of it.
+.navbar-brand-slot {
+  container: navbar-brand / inline-size;
+  flex: 1 1 0;
+  min-width: 28px; // the logo
+}
+
+// `.navbar` outranks Bootstrap's own `.navbar-brand` margin.
+.navbar .navbar-brand {
+  margin-right: 0; // the row's gap separates it from the buttons
+}
+
+// Logo (28px), gap (0.5rem) and the wordmark (about 67px). Still the link's name when hidden.
+@container navbar-brand (max-width: 6.5rem) {
+  .navbar-brand-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+// Phones: narrower buttons leave the wordmark room down to about 360px.
+@media (max-width: 575.98px) {
+  .navbar .btn {
+    padding-inline: 0.5rem;
+  }
+}
+
 .library-filter-group,
 .library-filter-btn {
   height: 2.5rem;
@@ -486,11 +525,23 @@ $settings-font-size: 0.875rem;
 // parts; the icon-only buttons (favorites, sort direction) keep one fixed width.
 @media (max-width: 767.98px) {
   $icon-btn-width: 3rem;
+  // Icon, count and caret.
+  $dropdown-min-width: 4.5rem;
+
+  // Wraps onto a second row before a dropdown would clip its icon.
+  .library-filter-group {
+    flex-wrap: wrap;
+    height: auto;
+  }
 
   .library-filter-group>*,
   .library-sort-field {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: $dropdown-min-width;
+  }
+
+  .library-filter-group>.library-favorites-toggle {
+    min-width: $icon-btn-width;
   }
 
   // .btn outranks Bootstrap's `.btn-group > .btn { flex: 1 1 auto }`.
@@ -503,6 +554,7 @@ $settings-font-size: 0.875rem;
   // of the remaining space as the other dropdowns.
   .library-filter-group>.library-sort-group {
     flex: 1 1 $icon-btn-width;
+    min-width: $dropdown-min-width + $icon-btn-width;
   }
 
   .library-filter-group .dropdown-toggle {
