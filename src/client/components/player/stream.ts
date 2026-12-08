@@ -27,11 +27,16 @@ export interface LoadedStream {
     detach(): void;
 }
 
-export type StreamLoader = (media: HTMLVideoElement, request: PlaybackRequest) => LoadedStream;
+/** Attaches `request` to `media`, starting at `startAt` seconds (0 when omitted). */
+export type StreamLoader = (media: HTMLVideoElement, request: PlaybackRequest, startAt?: number) => LoadedStream;
 
 /** Sets `src` as is: what every slot did before transcoding existed; the tests use it too. */
-export const directLoader: StreamLoader = (media, request) => {
+export const directLoader: StreamLoader = (media, request, startAt = 0) => {
     media.src = request.src;
+    const abort = new AbortController();
+    if (startAt > 0) {
+        media.addEventListener('loadedmetadata', () => { media.currentTime = startAt; }, { once: true, signal: abort.signal });
+    }
     return {
         ready: Promise.resolve(),
         info: () => null,
@@ -39,7 +44,7 @@ export const directLoader: StreamLoader = (media, request) => {
         selection: () => null,
         select: async () => undefined,
         onChange: () => () => undefined,
-        detach: () => undefined,
+        detach: () => abort.abort(),
     };
 };
 
@@ -99,7 +104,7 @@ class JellyfinStream implements LoadedStream {
     private readonly listeners = new Set<() => void>();
     private readonly abort = new AbortController();
 
-    constructor(private readonly media: HTMLVideoElement, private readonly request: PlaybackRequest) {
+    constructor(private readonly media: HTMLVideoElement, private readonly request: PlaybackRequest, startAt = 0) {
         // Without a source the element would keep showing the previous video until Jellyfin answers.
         media.removeAttribute('src');
         media.load();
@@ -107,7 +112,7 @@ class JellyfinStream implements LoadedStream {
         media.addEventListener('play', () => { this.playing = true; }, { signal });
         media.addEventListener('pause', () => { if (!media.error) this.playing = false; }, { signal });
         media.addEventListener('error', () => this.recover(), { signal });
-        this.ready = this.load(0, false);
+        this.ready = this.load(startAt, false);
     }
 
     info(): StreamInfo | null {
@@ -267,5 +272,5 @@ class JellyfinStream implements LoadedStream {
 }
 
 /** Videos go through Jellyfin's PlaybackInfo (see {@link JellyfinStream}); audio is always played directly. */
-export const jellyfinLoader: StreamLoader = (media, request) =>
-    request.type === 'video' ? new JellyfinStream(media, request) : directLoader(media, request);
+export const jellyfinLoader: StreamLoader = (media, request, startAt) =>
+    request.type === 'video' ? new JellyfinStream(media, request, startAt) : directLoader(media, request, startAt);

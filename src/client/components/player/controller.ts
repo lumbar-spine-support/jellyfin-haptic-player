@@ -57,6 +57,18 @@ export class PlaybackController {
         await this.play(track);
     }
 
+    /**
+     * Restores the last played file paused at `position`, as the active track (footer, queue,
+     * haptics), without starting it. False when the track is gone from the library.
+     */
+    cue(trackId: string, position: number): boolean {
+        const track = this.library.getTrack(trackId);
+        if (!track) return false;
+        this.applyRepeat();
+        this.session.cue(this.toRequest(track), position);
+        return true;
+    }
+
     /** Replaces the queue with an album or playlist and starts it from the top. */
     async playCollection(source: QueueSource, options: { shuffle?: boolean } = {}): Promise<void> {
         const ids = this.collection(source);

@@ -117,6 +117,8 @@ The queue is what plays next. Playing an album or playlist fills it; playing a s
 
 The queue button in the player's control bar opens the list, where you can reorder and remove entries, switch repeat, shuffle or clear what is up next.
 
+After a reload, or when you open HAPPY again in the same browser, the file you played last is back in the footer (and on its page), paused where you left it. Press play to continue. A file you barely started or (almost) finished opens from the beginning. This is remembered per browser.
+
 The queue lives in the open browser tab and is gone after a reload. To keep it, save it as a Jellyfin playlist that only you can see. To change an existing playlist from the queue, press *Save*; HAPPY refuses this if the playlist was changed elsewhere in the meantime or holds media from libraries HAPPY does not show. In those cases, use *Save as…*.
 
 ## Edit a playlist

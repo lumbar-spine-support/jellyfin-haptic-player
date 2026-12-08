@@ -111,8 +111,9 @@ sequenceDiagram
   A->>A: bindLogout()
   A->>J: loadLibrary(): GET /Items, /Happy/Funscripts, playlists
   J-->>A: items → buildLibrary() → LibraryResponse
+  A->>A: restorePlayback(): happy-resume → playback.cue(id, position),<br/>rememberPlayback(session)
   A->>A: router.start()
-  Note over A: listeners: popstate → route,<br/>pagehide → haptics.stopAll()
+  Note over A: listeners: popstate → route,<br/>pagehide → haptics.stopAll(), save resume point
 ```
 
 The settings need a signed-in user, so `init()` signs in before it fetches them. User settings live in `localStorage` (all keys start with `happy-`). The plugin's values from `/Happy/Config` (edited on its dashboard page) are only **defaults** for keys that have no stored value. Simple values go through `storedSetting(key, fallback)` in `utils/storedSetting.ts`, which parses to the fallback's type.
@@ -234,6 +235,12 @@ flowchart LR
 ```
 
 The detailed sequence is in [Browse and play a track](use-cases/browse-and-play.md).
+
+### Resume after reload
+
+`components/player/resume.ts` keeps the last played file and position in `localStorage['happy-resume']` (`{ trackId, position }`). `rememberPlayback(session, storage)` follows the session's `onChange`: while the active track plays it writes every 5 s of playback, and at once on pause, on a seek, on a track change and on `pagehide`/hidden (the returned `flush`). It only writes for a track that has played in this page, so a restored file that is still loading at zero never overwrites its own point. `resumePosition()` stores 0 for the first 5 s and the last 10 s.
+
+On start, `App.restorePlayback()` runs after the library loads and **before** `router.start()`: `PlaybackController.cue(id, position)` → `PlaybackSession.cue(request, position)` loads the file into the *active* slot, paused, with the stream loader's `startAt` (hls.js `startPosition`, otherwise a seek on `loadedmetadata`). The usual `onSessionChange` path then queues it alone and points haptics and the Media Session at it, without playing anything. Because the active slot already holds it, the router's `browse()` of that file's page reuses it instead of loading the second slot. A stored id that is no longer in the library is cleared.
 
 ### Funscripts on the client
 
