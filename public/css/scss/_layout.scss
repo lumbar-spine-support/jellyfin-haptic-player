@@ -468,6 +468,71 @@ $settings-font-size: 0.875rem;
   }
 }
 
+// The navbar row never wraps. When it gets tight, space is given up in this order:
+// 1. the free space next to the brand,
+// 2. the buttons' width, from $navbar-btn-width down to $navbar-btn-min-width,
+// 3. the wordmark, keeping the logo.
+// Flexbox shrinks items in proportion to flex-shrink × flex-basis, so the buttons, with a huge
+// flex-shrink, take nearly all of it until they reach their minimum; then the brand's slot (flex-shrink
+// 1, which must not be below 1: a smaller sum only hands out that fraction of the overflow) gives way.
+$navbar-btn-width: 2.625rem;
+$navbar-btn-min-width: 2.125rem;
+$navbar-btn-shrink: 1000;
+$navbar-view-buttons: 4;
+
+// `header` outranks Bootstrap's `.navbar > .container-fluid { flex-wrap: inherit }`, which comes later.
+header.navbar>.container-fluid {
+  flex-wrap: nowrap;
+}
+
+.navbar>.container-fluid>.btn {
+  flex: 0 $navbar-btn-shrink $navbar-btn-width;
+  min-width: $navbar-btn-min-width;
+}
+
+.navbar .btn {
+  padding-inline: 0;
+}
+
+// Its buttons share the group's width; the group's floor is theirs (each but the first overlaps
+// its neighbour's border by 1px).
+#library-view-toggle {
+  flex: 0 $navbar-btn-shrink auto;
+  min-width: calc(#{$navbar-view-buttons} * #{$navbar-btn-min-width} - #{$navbar-view-buttons - 1}px);
+
+  >.btn {
+    flex: 1 1 $navbar-btn-width;
+    width: $navbar-btn-width;
+    min-width: 0;
+  }
+}
+
+// A size container: it has no width of its own and measures what the row leaves it. Its basis is
+// what the wordmark needs (logo 28px, gap 0.5rem, wordmark about 67px), with room to spare.
+.navbar-brand-slot {
+  container: navbar-brand / inline-size;
+  flex: 1 1 6.75rem;
+  min-width: 28px; // the logo
+}
+
+// The link is only as wide as logo and wordmark, so the free space is not part of it.
+// `.navbar` outranks Bootstrap's own `.navbar-brand` margin.
+.navbar .navbar-brand {
+  margin-right: 0; // the row's gap separates it from the buttons
+}
+
+// Still the link's name when hidden.
+@container navbar-brand (max-width: 6.5rem) {
+  .navbar-brand-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .library-filter-group,
 .library-filter-btn {
   height: 2.5rem;
@@ -486,11 +551,23 @@ $settings-font-size: 0.875rem;
 // parts; the icon-only buttons (favorites, sort direction) keep one fixed width.
 @media (max-width: 767.98px) {
   $icon-btn-width: 3rem;
+  // Icon, count and caret.
+  $dropdown-min-width: 4.5rem;
+
+  // Wraps onto a second row before a dropdown would clip its icon.
+  .library-filter-group {
+    flex-wrap: wrap;
+    height: auto;
+  }
 
   .library-filter-group>*,
   .library-sort-field {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: $dropdown-min-width;
+  }
+
+  .library-filter-group>.library-favorites-toggle {
+    min-width: $icon-btn-width;
   }
 
   // .btn outranks Bootstrap's `.btn-group > .btn { flex: 1 1 auto }`.
@@ -503,6 +580,7 @@ $settings-font-size: 0.875rem;
   // of the remaining space as the other dropdowns.
   .library-filter-group>.library-sort-group {
     flex: 1 1 $icon-btn-width;
+    min-width: $dropdown-min-width + $icon-btn-width;
   }
 
   .library-filter-group .dropdown-toggle {
