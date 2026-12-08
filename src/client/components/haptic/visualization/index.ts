@@ -3,7 +3,7 @@ import type { PreparedScript } from '../../../../shared/interpolation';
 import { ROLE_ICON_CLASSES } from '../icons';
 import type { PlaybackSession } from '../../player';
 import { emptyStateHtml, scriptRowHtml } from './templates';
-import { heatColor } from '../../../../shared/heat';
+import { intensityColor, pointIntensity } from '../../../../shared/heat';
 import { curvePoints, decimateCurve, MediaClock } from './geometry';
 
 interface ScriptRenderer {
@@ -268,7 +268,7 @@ export class Visualization {
       for (let i = 1; i < points.length; i++) {
         const prev = points[i - 1]!;
         const point = points[i]!;
-        const next = heatColor(point.speed);
+        const next = intensityColor(pointIntensity(prepared, r.channel, point.pos, point.speed));
         // Consecutive segments of the same colour share one path.
         if (next !== color) {
           if (color) ctx.stroke();

@@ -18,7 +18,7 @@ import { bindPairingPanel } from './components/haptic/dglab/pairingPanel';
 import { DglabSandbox } from './components/haptic/dglab/sandboxView';
 import { setLogLevel } from './utils/logger';
 import { FunscriptSync, type LoadedScript } from './components/funscriptSync';
-import { FunscriptHeat } from './components/player/funscriptHeat';
+import { FunscriptGraph } from './components/player/funscriptGraph';
 import { prepareScript } from '../shared/interpolation';
 import { mergeChapters, normalizeChapters, type RawChapter } from '../shared/chapters';
 import { DEFAULT_FUNSCRIPT_SUFFIXES, parseFunscriptChapters } from '../shared/funscriptNames';
@@ -128,7 +128,7 @@ class App {
   private readonly deviceAssignments: DeviceAssignment[] = [];
   private trackChannels: HapticChannel[] = [];
   private readonly viz: Visualization;
-  private readonly funscriptHeat: FunscriptHeat;
+  private readonly funscriptGraph: FunscriptGraph;
   private readonly library: Library;
   private readonly detail: DetailView;
   private readonly router: Router;
@@ -158,7 +158,7 @@ class App {
     this.intifaceSync = this.createSyncEngine(this.buttplug);
     this.deviceStatus = new DeviceStatus(this.haptics);
     this.viz = new Visualization(session);
-    this.funscriptHeat = new FunscriptHeat(session, this.haptics);
+    this.funscriptGraph = new FunscriptGraph(session, this.haptics);
     this.viz.onSeek((time) => { void session.focusedStore.seek(time); });
 
     this.router = new Router({
@@ -263,8 +263,8 @@ class App {
     bindIntifaceSettings(this.buttplug, this.settings.autoReconnectIntiface);
     bindToggle('#blur-content-toggle', 'happy-blur-content', this.settings.blurContent,
       (enabled) => document.body.classList.toggle('blur-content', enabled));
-    bindToggle('#funscript-heat-toggle', 'happy-funscript-heat', true,
-      (enabled) => this.funscriptHeat.setEnabled(enabled));
+    bindToggle('#funscript-graph-toggle', 'happy-funscript-graph', true,
+      (enabled) => this.funscriptGraph.setEnabled(enabled));
     bindToggle('#keep-screen-on-toggle', 'happy-keep-screen-on', true, this.setKeepScreenOn);
     bindSelect('#album-display-select', 'happy-album-display', 'albums-tracks', isAlbumDisplayMode,
       (mode) => this.library.setAlbumDisplay(mode));
@@ -860,7 +860,7 @@ class App {
       const loaded = fetchFunscript(track, fsInfo).then((funscript) => {
         chapterLists.push(parseFunscriptChapters(funscript));
         const script: LoadedScript = { channel, prepared: prepareScript(funscript.actions, this.settings.funscriptInterpolationMethod) };
-        this.funscriptHeat.addScript(track.id, script);
+        this.funscriptGraph.addScript(track.id, script);
         return script;
       }).catch((err: unknown) => {
         console.warn(`[player] Failed to load funscript ${fsInfo.filename}:`, err);

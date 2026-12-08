@@ -1,34 +1,32 @@
-import { setFunscriptHeat, type FunscriptHeatCue } from '@/components/videojs/features/funscript-heat';
-import { heatLevelColor, heatRuns, mergeProfiles, speedProfile } from '../../../shared/heat';
+import { setFunscriptGraph, type FunscriptGraphCue } from '@/components/videojs/features/funscript-graph';
+import { intensityProfile, mergeProfiles } from '../../../shared/heat';
 import { channelKey } from '../../../shared/haptics';
 import type { PreparedScript } from '../../../shared/interpolation';
 import type { LoadedScript } from '../funscriptSync';
 import type { HapticBackend } from '../haptic/backend';
 import type { PlaybackSession } from './session';
 
-/**
- * Slices per profile. Finer than the heat colours can show on any slider, and coarse enough that
- * merging profiles on every connect or assignment change takes microseconds.
- */
-const PROFILE_SLICES = 600;
+/** Points of the graph: smooth at any slider width, and merging them on a toy change takes microseconds. */
+const PROFILE_SLICES = 300;
 
-type HeatHaptics = Pick<HapticBackend, 'hasFeaturesFor' | 'onStateChange' | 'onDevicesChange' | 'onAssignmentsChange'>;
+type GraphHaptics = Pick<HapticBackend, 'hasFeaturesFor' | 'onStateChange' | 'onDevicesChange' | 'onAssignmentsChange'>;
 
 /**
- * Colours each player's time slider by the funscripts that drive a connected toy: per slice, the
- * hottest of those scripts. Without such a script the slider keeps its plain look.
+ * Draws the funscript graph above each player's time slider from the scripts that drive a connected
+ * toy: per slice, the highest intensity of those scripts (`shared/heat.ts`). Without such a script
+ * there is no graph.
  *
- * Each script's speed profile is computed once per media duration and kept; a change of toys or
+ * Each script's profile is computed once per media duration and kept; a change of toys or
  * assignments only merges the kept profiles again, so no combination needs computing ahead.
  */
-export class FunscriptHeat {
+export class FunscriptGraph {
     private enabled = true;
     private readonly scripts = new Map<string, LoadedScript[]>();
     private readonly profiles = new WeakMap<PreparedScript, { durationMs: number; profile: Float32Array }>();
-    /** What each slot's track was last built from, so unrelated store updates cost a string compare. */
+    /** What each slot's graph was last built from, so unrelated store updates cost a string compare. */
     private readonly shown: string[] = [];
 
-    constructor(private readonly session: PlaybackSession, private readonly haptics: HeatHaptics) {
+    constructor(private readonly session: PlaybackSession, private readonly haptics: GraphHaptics) {
         const refresh = (): void => this.refresh();
         session.onChange(refresh);
         haptics.onStateChange(refresh);
@@ -61,25 +59,26 @@ export class FunscriptHeat {
                 : `${trackId}|${duration}|${scripts.map((script) => channelKey(script.channel)).join(',')}`;
             if (key === (this.shown[slot] ?? '')) continue;
             this.shown[slot] = key;
-            setFunscriptHeat(store, key ? this.cues(scripts, duration) : null);
+            setFunscriptGraph(store, key ? this.cues(scripts, duration) : null);
         }
     }
 
-    private cues(scripts: readonly LoadedScript[], duration: number): FunscriptHeatCue[] {
-        const durationMs = duration * 1000;
-        const merged = mergeProfiles(scripts.map(({ prepared }) => this.profile(prepared, durationMs)));
-        return heatRuns(merged, duration).map(({ startTime, endTime, level }) => ({
-            startTime,
-            endTime,
-            value: { color: heatLevelColor(level) },
+    private cues(scripts: readonly LoadedScript[], duration: number): FunscriptGraphCue[] {
+        const merged = mergeProfiles(scripts.map((script) => this.profile(script, duration * 1000)));
+        const sliceSec = duration / merged.length;
+        return Array.from(merged, (intensity, i) => ({
+            startTime: i * sliceSec,
+            endTime: (i + 1) * sliceSec,
+            // Unscripted stretches sit at zero, so the line runs on along the track.
+            value: { intensity: Number.isNaN(intensity) ? 0 : intensity },
         }));
     }
 
-    private profile(script: PreparedScript, durationMs: number): Float32Array {
-        const cached = this.profiles.get(script);
+    private profile({ prepared, channel }: LoadedScript, durationMs: number): Float32Array {
+        const cached = this.profiles.get(prepared);
         if (cached?.durationMs === durationMs) return cached.profile;
-        const profile = speedProfile(script, durationMs, PROFILE_SLICES);
-        this.profiles.set(script, { durationMs, profile });
+        const profile = intensityProfile(prepared, channel, durationMs, PROFILE_SLICES);
+        this.profiles.set(prepared, { durationMs, profile });
         return profile;
     }
 }
