@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/main/jellyfin-plugin/thumb.png",
     "versions": [
       {
+        "version": "1.10.2.4",
+        "changelog": "Beta build 1.10.2.4 from dev (commit 203a31f). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- feat(library): add a people view and person pages (203a31f)\n- fix: navbar layout for small width (08d0b2d)\n- chore(deps): update videojs skin (79086b5)\n- fix(library): list each artist of a track separately (838f3bf)",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/lumbar-spine-support/jellyfin-haptic-player/releases/download/beta/happy_1.10.2.4.zip",
+        "checksum": "9986a89902f87f96be72d16914f0a17c",
+        "timestamp": "2026-12-08T12:33:06Z"
+      },
+      {
         "version": "1.10.2.3",
         "changelog": "Beta build 1.10.2.3 from dev (commit f47895f). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- feat(library): add a people view and person pages (f47895f)\n- fix: navbar layout for small width (615639d)\n- chore(deps): update videojs skin (79086b5)\n- fix(library): list each artist of a track separately (838f3bf)",
         "targetAbi": "12.1.0.0",
