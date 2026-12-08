@@ -18,6 +18,8 @@ import {
     sortLibraryItems,
     splitActiveTags,
     trackMatchesActiveTags,
+    artistFilterNames,
+    countMediaByArtist,
 } from '../../src/shared/libraryFiltering';
 
 const TAG = '[shared:libraryFiltering]';
@@ -76,20 +78,47 @@ test(`${TAG} filterAvailableTags excludes selected and artist tags and applies q
     assert.deepEqual(filterAvailableTags(all, [], 'st'), ['story']);
 });
 
-test(`${TAG} countMediaMatches counts per media type and ignores artist entries and single-track albums`, () => {
-    const track = (id: string, tags: string[]) => ({ id, tags, artist: 'A', funscripts: [] }) as never;
+test(`${TAG} countMediaMatches counts per media type, honours artist filters and skips single-track albums`, () => {
+    const track = (id: string, tags: string[], people: string[] = []) =>
+        ({ id, tags, artist: 'A', artists: ['A'], people: people.map((name) => ({ id: name, name, role: 'Actor', imageTag: null })), funscripts: [] }) as never;
     const library = {
         tracks: [track('t1', ['asmr']), track('t2', ['sfw'])],
-        videos: [track('v1', ['asmr'])],
+        videos: [track('v1', ['asmr'], ['Bale'])],
         albums: [{ trackIds: ['t1', 'v1'] }, { trackIds: ['t2', 'x'] }, { trackIds: ['t1'] }] as never[],
         playlists: [{ entries: [{ trackId: 't2' }] }] as never[],
     };
     assert.deepEqual(countMediaMatches(library, []), { albums: 2, tracks: 2, playlists: 1, videos: 1, movies: 0, series: 0 });
-    assert.deepEqual(countMediaMatches(library, ['asmr', 'artist:Nobody']), { albums: 1, tracks: 1, playlists: 0, videos: 1, movies: 0, series: 0 });
+    assert.deepEqual(countMediaMatches(library, ['asmr']), { albums: 1, tracks: 1, playlists: 0, videos: 1, movies: 0, series: 0 });
+    // A person's filter (e.g. "Apply filter" in the people view) narrows the counts too.
+    assert.deepEqual(countMediaMatches(library, ['asmr', 'artist:bale']), { albums: 1, tracks: 0, playlists: 0, videos: 1, movies: 0, series: 0 });
+    assert.deepEqual(countMediaMatches(library, ['asmr', 'artist:Nobody']), { albums: 0, tracks: 0, playlists: 0, videos: 0, movies: 0, series: 0 });
+});
+
+test(`${TAG} countMediaByArtist counts what each artist filter finds, next to the plain tags`, () => {
+    const track = (id: string, tags: string[], artists: string[], people: string[] = [], kind?: 'movie') =>
+        ({ id, tags, artist: artists.join(', '), artists, people: people.map((name) => ({ id: name, name, role: 'Actor', imageTag: null })), funscripts: [], type: kind ? 'video' : 'audio', ...(kind ? { kind } : {}) }) as never;
+    const library = {
+        tracks: [track('t1', ['asmr'], ['Ann']), track('t2', ['asmr'], ['Ann', 'Bob'])],
+        videos: [track('m1', ['sfw'], [], ['Ann'], 'movie')],
+        albums: [{ trackIds: ['t1', 't2'] }] as never[],
+        playlists: [{ entries: [{ trackId: 't2' }, { trackId: 'm1' }] }] as never[],
+    };
+    const all = countMediaByArtist(library, []);
+    assert.deepEqual(all.get('ann'), { albums: 1, tracks: 2, playlists: 1, videos: 0, movies: 1, series: 0 });
+    assert.deepEqual(all.get('bob'), { albums: 1, tracks: 1, playlists: 1, videos: 0, movies: 0, series: 0 });
+    // Only plain tags narrow; artist entries are ignored, so every person gets their own count.
+    const sfw = countMediaByArtist(library, ['sfw', 'artist:Bob']);
+    assert.deepEqual(sfw.get('ann'), { albums: 0, tracks: 0, playlists: 1, videos: 0, movies: 1, series: 0 });
+    assert.deepEqual(sfw.get('bob'), { albums: 0, tracks: 0, playlists: 1, videos: 0, movies: 0, series: 0 });
+});
+
+test(`${TAG} artistFilterNames covers artists and every credited person`, () => {
+    assert.deepEqual(artistFilterNames({ artists: ['Nolan'], people: [{ name: 'Christian Bale' }] }), ['Nolan', 'Christian Bale']);
+    assert.deepEqual(artistFilterNames({}), []);
 });
 
 test(`${TAG} reachableTags keeps only tags that still leave a match`, () => {
-    const track = (id: string, tags: string[]) => ({ id, tags, artist: 'A', funscripts: [] }) as never;
+    const track = (id: string, tags: string[]) => ({ id, tags, artist: 'A', artists: ['A'], funscripts: [] }) as never;
     const library = {
         tracks: [track('t1', ['Anal', 'asmr']), track('t2', ['no anal', 'asmr']), track('t3', ['sfw'])],
         videos: [track('v1', ['anal', 'story'])],
@@ -99,7 +128,10 @@ test(`${TAG} reachableTags keeps only tags that still leave a match`, () => {
     assert.deepEqual([...reachableTags(library, [])].sort(), ['anal', 'asmr', 'no anal', 'sfw', 'story']);
     // 'no anal' never appears together with 'anal'; 'sfw' does through the album t1 + t3.
     assert.deepEqual([...reachableTags(library, ['anal'])].sort(), ['anal', 'asmr', 'sfw', 'story']);
-    assert.deepEqual([...reachableTags(library, ['anal', 'asmr', 'artist:Nobody'])].sort(), ['anal', 'asmr', 'sfw']);
+    assert.deepEqual([...reachableTags(library, ['anal', 'asmr'])].sort(), ['anal', 'asmr', 'sfw']);
+    // Artist filters narrow what stays reachable.
+    assert.deepEqual([...reachableTags(library, ['asmr', 'artist:a'])].sort(), ['anal', 'asmr', 'no anal', 'sfw']);
+    assert.deepEqual([...reachableTags(library, ['anal', 'artist:Nobody'])], []);
     assert.deepEqual([...reachableTags(library, ['missing'])], []);
 });
 

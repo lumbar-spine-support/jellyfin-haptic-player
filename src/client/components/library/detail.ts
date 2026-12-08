@@ -1,17 +1,21 @@
-import { applyPlaylistCover, artworkUrl } from '../../api';
+import { applyPlaylistCover, artworkUrl, FALLBACK_ART_DATA_URI, renderPersonArt } from '../../api';
 import { qs } from '../../utils/html';
+import { descriptionPlaceholderHtml } from '../../templates';
+import { Markdown } from '../markdown';
+import { roleLabel } from '../../../shared/people';
 import { bindFavoriteButton } from './favorites';
 import { createEditTrackRow, createTrackRow } from './mediaRows';
 import { PlaylistDraft, type PlaylistChanges } from './playlistDraft';
 import { startRowDrag } from '@/components/videojs/ui/row-drag';
-import type { AlbumInfo, PlaylistEntry, PlaylistInfo, QueueSource, TrackInfo } from '../../../shared/types';
+import type { AlbumInfo, PersonInfo, PlaylistEntry, PlaylistInfo, QueueSource, TrackInfo } from '../../../shared/types';
 
 /** Drag zone at the page's bottom edge: tall enough to clear the fixed player bar. */
 const PAGE_DRAG_EDGE_PX = 96;
 
 type DetailContext =
     | { type: 'playlist'; playlist: PlaylistInfo }
-    | { type: 'album'; album: AlbumInfo };
+    | { type: 'album'; album: AlbumInfo }
+    | { type: 'person'; person: PersonInfo };
 
 interface DetailRow {
     trackId: string;
@@ -26,11 +30,25 @@ export interface DetailViewOptions {
     enqueue(trackIds: string[]): void;
     /** Resolves once Jellyfin stored the changes or refused them; the app tells the user which. */
     savePlaylist(playlist: PlaylistInfo, changes: PlaylistChanges): Promise<void>;
+    /** A person's biography (Markdown) from Jellyfin. */
+    loadPersonOverview(personId: string): Promise<string>;
+    /** Level that `#` headings of a biography render at, as for track descriptions. */
+    descriptionHeadingLimit(): number;
+    applyPersonFilter(name: string): void;
+    openInJellyfin(itemId: string): void;
 }
 
-/** Header, track rows and buttons of the playlist/album page, and the playlist's edit mode. */
+/**
+ * Header, track rows and buttons of the playlist/album page, and the playlist's edit mode. A
+ * person's profile page shares it: their picture and biography instead of rows, and buttons to
+ * shuffle everything of theirs, apply their filter and open them in Jellyfin.
+ */
 export class DetailView {
     private readonly list = qs<HTMLElement>('#detail-list');
+    private readonly table = qs<HTMLElement>('#detail-table');
+    private readonly description = qs<HTMLElement>('#detail-description');
+    private readonly filterBtn = qs<HTMLButtonElement>('#btn-detail-filter');
+    private readonly jellyfinBtn = qs<HTMLButtonElement>('#btn-detail-jellyfin');
     private readonly title = qs<HTMLElement>('#detail-title');
     private readonly subtitle = qs<HTMLElement>('#detail-subtitle');
     private readonly typeLabel = qs<HTMLElement>('#detail-type-label');
@@ -58,7 +76,19 @@ export class DetailView {
 
     constructor(private readonly options: DetailViewOptions) {
         this.cover?.addEventListener('load', () => this.fitCover());
-        this.playBtn?.addEventListener('click', () => this.play(false));
+        // Music artists may have no picture, which only Jellyfin's answer tells.
+        this.cover?.addEventListener('error', () => {
+            if (this.cover && this.context?.type === 'person') this.cover.src = FALLBACK_ART_DATA_URI;
+        });
+        // A person's page has one play button, which shuffles all of their media.
+        this.playBtn?.addEventListener('click', () => this.play(this.context?.type === 'person'));
+        this.filterBtn?.addEventListener('click', () => {
+            if (this.context?.type === 'person') this.options.applyPersonFilter(this.context.person.name);
+        });
+        this.jellyfinBtn?.addEventListener('click', () => {
+            const id = this.jellyfinId();
+            if (id) this.options.openInJellyfin(id);
+        });
         this.shuffleBtn?.addEventListener('click', () => this.play(true));
         this.enqueueBtn?.addEventListener('click', () => {
             const ids = this.trackIds();
@@ -90,6 +120,74 @@ export class DetailView {
         this.stopEditing();
     }
 
+    showPerson(person: PersonInfo): void {
+        this.context = { type: 'person', person };
+        this.stopEditing();
+        this.editBtn?.classList.add('d-none');
+        this.setPersonLayout(true);
+        const roles = person.roles.map(roleLabel).join(', ');
+        if (this.typeLabel) this.typeLabel.textContent = person.roles.every((role) => role === 'Artist') ? 'Artist' : 'Person';
+        if (this.title) this.title.textContent = person.name;
+        if (this.subtitle) this.subtitle.textContent = roles;
+        if (this.cover) {
+            this.cover.src = renderPersonArt(person);
+            this.cover.alt = person.name;
+            this.cover.style.display = '';
+            this.fitCover();
+        }
+        this.list?.replaceChildren();
+        this.setButtonsEnabled(person.trackIds.length > 0);
+        if (this.favoriteBtn) bindFavoriteButton(this.favoriteBtn, person);
+        void this.renderBiography(person);
+    }
+
+    /** The biography follows the page: fetched each time, dropped if the user moved on meanwhile. */
+    private async renderBiography(person: PersonInfo): Promise<void> {
+        const el = this.description;
+        if (!el) return;
+        el.innerHTML = descriptionPlaceholderHtml();
+        el.classList.remove('d-none');
+        let overview = '';
+        try {
+            overview = (await this.options.loadPersonOverview(person.id)).trim();
+        } catch (err) {
+            console.warn('[people] Could not load the biography', err);
+        }
+        if (this.context?.type !== 'person' || this.context.person !== person) return;
+        el.innerHTML = overview ? Markdown.render(overview, this.options.descriptionHeadingLimit()) : '';
+        el.classList.toggle('d-none', !overview);
+    }
+
+    /** Swaps the album/playlist parts of the page for a person's, or back. */
+    private setPersonLayout(person: boolean): void {
+        this.table?.classList.toggle('d-none', person);
+        if (!person && this.description) {
+            this.description.classList.add('d-none');
+            this.description.innerHTML = '';
+        }
+        this.shuffleBtn?.classList.toggle('d-none', person);
+        this.enqueueBtn?.classList.toggle('d-none', person);
+        this.filterBtn?.classList.toggle('d-none', !person);
+        this.jellyfinBtn?.classList.toggle('d-none', !person);
+        const playLabel = person ? 'Shuffle all' : 'Play';
+        if (this.playBtn) {
+            this.playBtn.title = playLabel;
+            this.playBtn.setAttribute('aria-label', playLabel);
+            const icon = this.playBtn.querySelector('i');
+            icon?.classList.toggle('bi-shuffle', person);
+            icon?.classList.toggle('bi-play-fill', !person);
+        }
+        if (!person && this.cover) this.cover.alt = '';
+    }
+
+    private jellyfinId(): string | undefined {
+        const context = this.context;
+        if (!context) return undefined;
+        if (context.type === 'person') return context.person.id;
+        if (context.type === 'album') return context.album.jellyfinId;
+        return context.playlist.id;
+    }
+
     isShowing(playlistId: string): boolean {
         return this.context?.type === 'playlist' && this.context.playlist.id === playlistId;
     }
@@ -97,6 +195,7 @@ export class DetailView {
     showPlaylist(playlist: PlaylistInfo): void {
         this.context = { type: 'playlist', playlist };
         this.stopEditing();
+        this.setPersonLayout(false);
         const source: QueueSource = { type: 'playlist', id: playlist.id };
         this.renderPlaylistHeader(playlist.name, playlist.entries);
         this.renderRows(playlist.entries.map((entry, index) => ({
@@ -112,6 +211,7 @@ export class DetailView {
     showAlbum(album: AlbumInfo): void {
         this.context = { type: 'album', album };
         this.stopEditing();
+        this.setPersonLayout(false);
         this.editBtn?.classList.add('d-none');
         const source: QueueSource = { type: 'album', id: album.id };
         const season = album.kind === 'season';
@@ -133,15 +233,17 @@ export class DetailView {
     private get source(): QueueSource | null {
         const context = this.context;
         if (!context) return null;
-        return context.type === 'playlist'
-            ? { type: 'playlist', id: context.playlist.id }
-            : { type: 'album', id: context.album.id };
+        if (context.type === 'playlist') return { type: 'playlist', id: context.playlist.id };
+        if (context.type === 'album') return { type: 'album', id: context.album.id };
+        return { type: 'person', id: context.person.id };
     }
 
     private trackIds(): string[] {
         const context = this.context;
         if (!context) return [];
-        return context.type === 'playlist' ? context.playlist.entries.map((entry) => entry.trackId) : [...context.album.trackIds];
+        if (context.type === 'playlist') return context.playlist.entries.map((entry) => entry.trackId);
+        if (context.type === 'album') return [...context.album.trackIds];
+        return [...context.person.trackIds];
     }
 
     private play(shuffle: boolean): void {
@@ -175,12 +277,12 @@ export class DetailView {
         this.fitCover();
     }
 
-    /** Album covers keep their aspect ratio; playlist covers (and a cover still loading) stay square. */
+    /** Album covers and people's pictures keep their aspect ratio; playlist covers (and a cover still loading) stay square. */
     private fitCover(): void {
         const cover = this.cover;
         if (!cover) return;
         const { naturalWidth: w, naturalHeight: h } = cover;
-        const fit = this.context?.type === 'album' && cover.complete && w > 0 && h > 0;
+        const fit = (this.context?.type === 'album' || this.context?.type === 'person') && cover.complete && w > 0 && h > 0;
         cover.classList.toggle('cover-portrait', fit && h > w);
         cover.classList.toggle('cover-landscape', fit && w > h);
     }

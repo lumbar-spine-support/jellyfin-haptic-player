@@ -33,6 +33,8 @@
             class="icon-view-table"></i></button>
         <button id="btn-view-tags" class="btn btn-outline-primary" title="Tag view"><i
             class="bi bi-tags-fill"></i></button>
+        <button id="btn-view-people" class="btn btn-outline-primary" title="People view"><i
+            class="bi bi-people-fill"></i></button>
       </div>
       <button id="btn-logout" class="btn btn-outline-primary d-none" type="button" title="Sign out"
         aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button>
@@ -127,6 +129,7 @@
         <tbody id="track-list"></tbody>
       </table>
       <div id="track-grid" class="row g-3"></div>
+      <div id="people-grid" class="row g-3 d-none"></div>
       <section id="detail-view" class="d-none py-1">
         <div class="mx-auto" style="max-width:900px">
           <div id="detail-header" class="text-center mb-4">
@@ -139,9 +142,10 @@
               <img id="detail-cover" src="" alt="" class="rounded mx-auto d-block" style="display:none;" />
             </div>
           </div>
-          <table class="table table-dark table-hover media-table">
+          <table id="detail-table" class="table table-dark table-hover media-table">
             <tbody id="detail-list"></tbody>
           </table>
+          <div id="detail-description" class="player-description bg-secondary rounded p-2 d-none"></div>
           <div class="detail-actions mt-3">
             <div class="d-flex gap-3">
               <button id="btn-detail-favorite" type="button"
@@ -151,6 +155,10 @@
               <button id="btn-detail-shuffle" class="btn btn-outline-primary detail-browse-only" type="button"
                 title="Shuffle" aria-label="Shuffle">
                 <i class="bi bi-shuffle" aria-hidden="true"></i>
+              </button>
+              <button id="btn-detail-filter" class="btn btn-outline-primary d-none" type="button"
+                title="Apply filter" aria-label="Apply filter">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
               </button>
               <button id="btn-detail-rename" class="btn btn-outline-primary detail-edit-only" type="button"
                 title="Rename playlist" aria-label="Rename playlist">
@@ -173,6 +181,10 @@
               <button id="btn-detail-enqueue" class="btn btn-outline-primary detail-browse-only" type="button"
                 title="Add to queue" aria-label="Add to queue">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
+              </button>
+              <button id="btn-detail-jellyfin" class="btn btn-outline-primary d-none" type="button"
+                title="Jump to Jellyfin" aria-label="Jump to Jellyfin">
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
               </button>
               <button id="btn-detail-edit" class="btn btn-outline-primary d-none" type="button" title="Edit playlist"
                 aria-label="Edit playlist" aria-pressed="false">

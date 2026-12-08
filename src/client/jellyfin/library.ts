@@ -1,5 +1,5 @@
 import type { LibraryResponse } from '../../shared/types';
-import type { HappyFunscriptListing, JellyfinItemDto, JellyfinItemsResult, JellyfinPlaylist, JellyfinUserDataDto } from './dto';
+import type { HappyFunscriptListing, JellyfinItemDto, JellyfinItemsResult, JellyfinPlaylist, JellyfinPublicSystemInfo, JellyfinUserDataDto } from './dto';
 import { buildLibrary, type MapOptions } from './mapper';
 
 /** What the loader needs from a signed-in Jellyfin session; the browser connection and the integration tests both provide it. */
@@ -15,7 +15,7 @@ export interface LoadOptions extends MapOptions {
 
 /** Item types that can be played; `MediaType` then decides between audio and video. */
 const PLAYABLE_TYPES = 'Audio,AudioBook,Video,Movie,MusicVideo,Episode';
-// People: the directors of movies and episodes, and the authors of audiobooks.
+// People: everyone credited (actors, directors, authors, …), for the artist filter and the people view.
 const ITEM_FIELDS = 'Path,Tags,Genres,Overview,Chapters,Trickplay,People';
 
 export class JellyfinRequestError extends Error {
@@ -69,16 +69,48 @@ async function loadItems(api: JellyfinApi, libraryIds: readonly string[]): Promi
 }
 
 /**
+ * Ids of the people and music artists the user marked as favorites. Only the flag is trusted, in
+ * case a server ignores the filter. The people view still works without it, so failures only warn.
+ */
+export async function loadFavoritePeople(api: JellyfinApi): Promise<Set<string>> {
+    const user = encodeURIComponent(api.userId);
+    const query = `userId=${user}&isFavorite=true&EnableUserData=true&EnableImages=false&EnableTotalRecordCount=false`;
+    const ids = new Set<string>();
+    await Promise.all(['/Persons', '/Artists'].map(async (path) => {
+        try {
+            const { Items } = await getJson<JellyfinItemsResult>(api, `${path}?${query}`, 'Favorite people');
+            for (const item of Items) if (item.UserData?.IsFavorite === true) ids.add(item.Id);
+        } catch (err) {
+            console.warn('[jellyfin] Could not load favorite people', err);
+        }
+    }));
+    return ids;
+}
+
+/**
  * Loads everything the client holds in memory: the playable items of the selected libraries, their
- * funscripts, and playlists (reduced to entries from those libraries).
+ * funscripts, playlists (reduced to entries from those libraries) and the people credited on them.
  */
 export async function loadLibrary(api: JellyfinApi, options: LoadOptions): Promise<LibraryResponse> {
-    const [items, funscripts, playlists] = await Promise.all([
+    const [items, funscripts, playlists, favoritePeople] = await Promise.all([
         loadItems(api, options.libraryIds ?? []),
         loadFunscripts(api),
         loadPlaylists(api),
+        loadFavoritePeople(api),
     ]);
-    return buildLibrary(items, funscripts, playlists, options);
+    return buildLibrary(items, funscripts, playlists, options, favoritePeople);
+}
+
+/** One item as the signed-in user sees it, e.g. a person with their biography (`Overview`). */
+export function loadItem(api: JellyfinApi, itemId: string): Promise<JellyfinItemDto> {
+    return getJson<JellyfinItemDto>(
+        api, `/Items/${encodeURIComponent(itemId)}?userId=${encodeURIComponent(api.userId)}`, 'Item fetch');
+}
+
+/** The server's id, which links into Jellyfin's web client carry. */
+export async function loadServerId(api: JellyfinApi): Promise<string> {
+    const info = await getJson<JellyfinPublicSystemInfo>(api, '/System/Info/Public', 'Server info');
+    return info.Id ?? '';
 }
 
 /**

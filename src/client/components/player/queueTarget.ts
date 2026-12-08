@@ -19,7 +19,8 @@ export function publishQueue(
             const source = queue.source;
             const sourceName = source.type === 'playlist' ? library.getPlaylist(source.id)?.name
                 : source.type === 'album' ? library.getAlbum(source.id)?.title
-                    : undefined;
+                    : source.type === 'person' ? library.getPerson(source.id)?.name
+                        : undefined;
             return {
                 items: queue.entries.map((entry) => {
                     const track = library.getTrack(entry.trackId);

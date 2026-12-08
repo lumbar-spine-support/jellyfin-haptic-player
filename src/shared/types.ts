@@ -9,6 +9,7 @@ export type Single = 'single';
 export type Audio = 'audio';
 export type Video = 'video';
 export type Playlist = 'playlist';
+export type Person = 'person';
 
 export type Stroker = 'stroker';
 export type Buttplug = 'buttplug';
@@ -61,6 +62,20 @@ export interface EpisodeInfo {
   seriesArtworkTag: string | null;
 }
 
+/**
+ * A Jellyfin person (actor, director, author, …) or music artist credited on an item. Each has a
+ * Jellyfin item of its own, which the people view and its profile page show.
+ */
+export interface PersonCredit {
+  /** Jellyfin item id of the Person or MusicArtist. */
+  id: string;
+  name: string;
+  /** Jellyfin's role type, e.g. `Actor`, `Director`, `Author`; `Artist` for music artists. */
+  role: string;
+  /** Primary image tag; null when Jellyfin has no image or does not say (music artists). */
+  imageTag: string | null;
+}
+
 /** A named time span of a media file, in seconds. */
 export interface Chapter {
   name: string;
@@ -90,6 +105,13 @@ export interface TrackInfo extends LibraryItemBase {
   /** Jellyfin's album artist, which groups tracks into albums together with `album`; absent when there is none. */
   albumArtist?: string;
   album: string;
+  /** Jellyfin id of the MusicAlbum the track is on; absent when Jellyfin has none. */
+  albumId?: string;
+  /**
+   * Every person and music artist Jellyfin credits on the item, each name once; the artist filter
+   * matches these as well as `artists`. Absent when there are none.
+   */
+  people?: PersonCredit[];
   year: string;
   trackNumber: number | null;
   hasArtwork: boolean;
@@ -139,6 +161,24 @@ export interface AlbumInfo extends LibraryItemBase {
   kind?: 'season';
   /** Image of another Jellyfin item to show instead of the cover track's (a season shows its series poster). */
   artwork?: { itemId: string; tag: string };
+  /** The Jellyfin item this album stands for (a MusicAlbum or a season); absent when there is none. */
+  jellyfinId?: string;
+}
+
+/** A person or music artist of the library, gathered from the credits of its media. */
+export interface PersonInfo {
+  /** Jellyfin item id of the Person or MusicArtist. */
+  id: string;
+  name: string;
+  /** Role types across the library, most frequent first (e.g. `Actor`, `Director`). */
+  roles: string[];
+  imageTag: string | null;
+  /** Whether Jellyfin has an image to ask for: people without a tag have none, music artists may. */
+  mayHaveImage: boolean;
+  /** Every track and video the artist filter finds for this name, in library order. */
+  trackIds: string[];
+  /** Marked as a favorite by the signed-in Jellyfin user. */
+  isFavorite: boolean;
 }
 
 export interface PlaylistEntry {
@@ -181,6 +221,8 @@ export interface LibraryResponse {
   videos: TrackInfo[];
   albums: AlbumInfo[];
   playlists: PlaylistInfo[];
+  /** People and music artists credited on the media, by name. */
+  people: PersonInfo[];
 }
 
 /** HAPPY's version, from the plugin's GET /Happy/Info (`versionFromPluginInfo`). */
@@ -236,7 +278,9 @@ export interface ClientSettings {
 export type QueueSource =
   | { type: Single }
   | { type: Album; id: string }
-  | { type: Playlist; id: string };
+  | { type: Playlist; id: string }
+  /** Everything of a person, from the play button of their profile page. */
+  | { type: Person; id: string };
 
 /** Everything a player slot needs to render one track. */
 export interface PlaybackRequest {

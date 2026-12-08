@@ -24,8 +24,16 @@ export interface JellyfinUserDataDto {
 
 /** One entry of an item's `People` (`Fields=People`); `Type` is e.g. `Director`, `Producer`, `Actor`, `Author`. */
 export interface JellyfinPersonDto {
+    Id?: string | null;
     Name?: string | null;
     Type?: string | null;
+    PrimaryImageTag?: string | null;
+}
+
+/** `NameGuidPair`: a linked item such as a music artist. */
+export interface JellyfinNameIdDto {
+    Id?: string | null;
+    Name?: string | null;
 }
 
 /** `BaseItemDto`, requested with `Fields=Path,Tags,Genres,Overview,Chapters,Trickplay,People`. */
@@ -41,6 +49,10 @@ export interface JellyfinItemDto {
     Album?: string | null;
     AlbumArtist?: string | null;
     Artists?: string[] | null;
+    /** The MusicArtist items of `Artists` and `AlbumArtist`. */
+    ArtistItems?: JellyfinNameIdDto[] | null;
+    AlbumArtists?: JellyfinNameIdDto[] | null;
+    AlbumId?: string | null;
     ProductionYear?: number | null;
     /** Track number, or the episode number of an episode. */
     IndexNumber?: number | null;
@@ -61,6 +73,11 @@ export interface JellyfinItemDto {
     UserData?: JellyfinUserDataDto | null;
     /** Only with `Fields=CanDelete`. */
     CanDelete?: boolean;
+}
+
+/** `GET /System/Info/Public`; Jellyfin's web client needs the server id in its links. */
+export interface JellyfinPublicSystemInfo {
+    Id?: string | null;
 }
 
 export interface JellyfinItemsResult {

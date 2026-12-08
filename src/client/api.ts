@@ -1,12 +1,12 @@
-import type { AlbumInfo, Chapter, ClientSettings, Funscript, FunscriptInfo, LibraryResponse, PlaylistInfo, TrackInfo, VersionInfo } from '../shared/types';
+import type { AlbumInfo, Chapter, ClientSettings, Funscript, FunscriptInfo, LibraryResponse, PersonInfo, PlaylistInfo, TrackInfo, VersionInfo } from '../shared/types';
 import { DEFAULT_FUNSCRIPT_SUFFIXES } from '../shared/funscriptNames';
 import { parseVrFormat } from '../shared/vrFormat';
 import { buildChaptersVtt } from '../shared/webvtt';
 import { deviceId, type JellyfinConnection } from './jellyfin/connection';
-import { loadLibrary, setFavorite, type LoadOptions } from './jellyfin/library';
+import { loadItem, loadLibrary, loadServerId, setFavorite, type LoadOptions } from './jellyfin/library';
 import { toPlaylist } from './jellyfin/mapper';
 import { canOverwritePlaylist, createPlaylist, deletePlaylist, loadPlaylist, updatePlaylist } from './jellyfin/playlists';
-import { imageUrl, streamUrl, trickplayVtt } from './jellyfin/urls';
+import { imageUrl, jellyfinWebUrl, streamUrl, trickplayVtt } from './jellyfin/urls';
 import {
   fetchTranscodingInfo, pingTranscode, resolvePlayback, stopTranscode, subtitleUrl,
   type JellyfinTranscodingInfoDto, type PlaybackOptions, type PlaybackSource,
@@ -19,10 +19,35 @@ import { markImageLoading } from './utils/imagePlaceholders';
 let jellyfin: JellyfinConnection | null = null;
 let loadOptions: LoadOptions = { funscriptSuffixes: DEFAULT_FUNSCRIPT_SUFFIXES, chapterSourcePriority: ['embedded', 'funscript'] };
 
+/** Jellyfin's server id, for links into its web client; empty until known. */
+let serverId = '';
+
 /** Points every media call at a Jellyfin connection; call once the user is signed in. */
 export function useJellyfin(connection: JellyfinConnection, options: LoadOptions): void {
   jellyfin = connection;
   loadOptions = options;
+}
+
+/**
+ * Asks Jellyfin for its server id ahead of time: "Jump to Jellyfin" opens its tab straight from
+ * the click, which cannot wait for a request.
+ */
+export async function prefetchServerId(): Promise<void> {
+  try {
+    serverId = await loadServerId(requireJellyfin());
+  } catch (err) {
+    console.warn('[jellyfin] Server id unknown; Jellyfin links go without it', err);
+  }
+}
+
+/** The item's page in Jellyfin's own web client. */
+export function jellyfinItemUrl(itemId: string): string {
+  return jellyfinWebUrl(requireJellyfin().serverUrl, itemId, serverId);
+}
+
+/** A person's or music artist's biography as Markdown; empty when Jellyfin has none. */
+export async function fetchPersonOverview(personId: string): Promise<string> {
+  return (await loadItem(requireJellyfin(), personId)).Overview ?? '';
 }
 
 function requireJellyfin(): JellyfinConnection {
@@ -35,7 +60,7 @@ export function fetchLibrary(): Promise<LibraryResponse> {
   return loadLibrary(requireJellyfin(), loadOptions);
 }
 
-/** Marks or unmarks a track, video or playlist as a Jellyfin favorite; resolves to the stored state. */
+/** Marks or unmarks a track, video, playlist or person as a Jellyfin favorite; resolves to the stored state. */
 export function setJellyfinFavorite(itemId: string, favorite: boolean): Promise<boolean> {
   return setFavorite(requireJellyfin(), itemId, favorite);
 }
@@ -223,6 +248,11 @@ export async function fetchClientSettings(): Promise<ClientSettings> {
 
 export const FALLBACK_ART_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#333"/></svg>';
 export const FALLBACK_ART_DATA_URI = `data:image/svg+xml,${encodeURIComponent(FALLBACK_ART_SVG)}`;
+
+/** A person's picture, or the inline placeholder when Jellyfin has none. */
+export function renderPersonArt(person: Pick<PersonInfo, 'id' | 'imageTag' | 'mayHaveImage'>): string {
+    return person.mayHaveImage ? artworkUrl(person.id, person.imageTag) : FALLBACK_ART_DATA_URI;
+}
 
 /** Cover URL for a track, or the inline placeholder when there is nothing to fetch. */
 export function renderTrackArt(track: TrackInfo | null | undefined): string {

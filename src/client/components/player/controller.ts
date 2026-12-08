@@ -104,7 +104,7 @@ export class PlaybackController {
         this.queue.clearUpcoming();
     }
 
-    /** Tracks of an album or playlist, for "add to queue" on its page. */
+    /** Tracks of an album, playlist or person, for "add to queue" and play on its page. */
     collection(source: QueueSource): string[] | null {
         if (source.type === 'playlist') {
             const playlist = this.library.getPlaylist(source.id);
@@ -113,6 +113,10 @@ export class PlaybackController {
         if (source.type === 'album') {
             const album = this.library.getAlbum(source.id);
             if (album) return [...album.trackIds];
+        }
+        if (source.type === 'person') {
+            const person = this.library.getPerson(source.id);
+            if (person) return [...person.trackIds];
         }
         return null;
     }

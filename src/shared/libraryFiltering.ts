@@ -1,4 +1,15 @@
-import type { AlbumInfo, FunscriptType, PlaylistInfo, TrackInfo } from './types';
+import type { AlbumInfo, FunscriptType, PersonCredit, PlaylistInfo, TrackInfo } from './types';
+
+/** What the artist filter looks at on a track. */
+export interface ArtistFilterable {
+  artists?: readonly string[];
+  people?: readonly Pick<PersonCredit, 'name'>[];
+}
+
+/** Names the artist filter matches on a track: its artists and every person Jellyfin credits. */
+export function artistFilterNames(track: ArtistFilterable): string[] {
+  return [...(track.artists ?? []), ...(track.people ?? []).map((person) => person.name)];
+}
 
 export const LIBRARY_SORT_FIELDS = ['title', 'artist', 'year', 'duration', 'type'] as const;
 export type LibrarySortField = typeof LIBRARY_SORT_FIELDS[number];
@@ -218,9 +229,9 @@ export function groupTagsByLetter(tags: readonly string[]): { letter: string; ta
 }
 
 /**
- * Lower-cased tags that can still be added to the plain tags in `activeTags` with at least one
- * album, track, playlist or video left matching (the items `countMediaMatches` counts). Albums and
- * playlists carry the tags of all their tracks. Artist entries are ignored.
+ * Lower-cased tags that can still be added to `activeTags` with at least one album, track,
+ * playlist or video left matching (the items `countMediaMatches` counts). Albums and playlists
+ * carry the tags and artists of all their tracks.
  */
 export function reachableTags(
   library: {
@@ -231,16 +242,20 @@ export function reachableTags(
   },
   activeTags: readonly string[],
 ): Set<string> {
-  const { tags } = splitActiveTags(activeTags);
+  const { tags, artists } = splitActiveTags(activeTags);
   const required = tags.map((tag) => tag.toLowerCase());
   const tracksById = new Map([...library.tracks, ...library.videos].map((track) => [track.id, track]));
   const reachable = new Set<string>();
   const collect = (trackIds: Iterable<string>): void => {
     const itemTags = new Set<string>();
+    const itemArtists: string[] = [];
     for (const trackId of trackIds) {
-      for (const tag of tracksById.get(trackId)?.tags ?? []) itemTags.add(tag.toLowerCase());
+      const track = tracksById.get(trackId);
+      if (!track) continue;
+      for (const tag of track.tags) itemTags.add(tag.toLowerCase());
+      itemArtists.push(...artistFilterNames(track));
     }
-    if (!required.every((tag) => itemTags.has(tag))) return;
+    if (!required.every((tag) => itemTags.has(tag)) || !matchesArtists(itemArtists, artists)) return;
     for (const tag of itemTags) reachable.add(tag);
   };
   for (const track of [...library.tracks, ...library.videos]) collect([track.id]);
@@ -252,9 +267,9 @@ export function reachableTags(
 export type MediaCounts = Record<MediaCategory, number>;
 
 /**
- * Counts items per media type matching the plain tags in `activeTags`; artist entries are ignored.
- * Single-track albums are not counted as albums, since the library shows them as their track. TV
- * series count their episodes, as audio counts album tracks.
+ * Counts items per media type matching `activeTags` (tags and artists). Single-track albums are not
+ * counted as albums, since the library shows them as their track. TV series count their episodes,
+ * as audio counts album tracks.
  */
 export function countMediaMatches(
   library: {
@@ -265,17 +280,62 @@ export function countMediaMatches(
   },
   activeTags: readonly string[],
 ): MediaCounts {
-  const { tags } = splitActiveTags(activeTags);
   const tracksById = new Map([...library.tracks, ...library.videos].map((track) => [track.id, track]));
-  const counts: MediaCounts = { albums: 0, tracks: 0, playlists: 0, videos: 0, movies: 0, series: 0 };
+  const counts = emptyMediaCounts();
   counts.albums = library.albums.filter((album) =>
-    album.kind !== 'season' && isGroupingAlbum(album) && albumMatchesActiveTags(album, tracksById, tags)).length;
-  counts.playlists = library.playlists.filter((playlist) => playlistMatchesActiveTags(playlist, tracksById, tags)).length;
-  counts.tracks = library.tracks.filter((track) => trackMatchesActiveTags(track.tags, tags)).length;
+    album.kind !== 'season' && isGroupingAlbum(album) && albumMatchesActiveTags(album, tracksById, activeTags)).length;
+  counts.playlists = library.playlists.filter((playlist) => playlistMatchesActiveTags(playlist, tracksById, activeTags)).length;
+  counts.tracks = library.tracks.filter((track) => trackMatchesActiveTags(track.tags, activeTags, artistFilterNames(track))).length;
   for (const video of library.videos) {
-    if (trackMatchesActiveTags(video.tags, tags)) counts[trackCategory({ type: 'video', kind: video.kind })]++;
+    if (trackMatchesActiveTags(video.tags, activeTags, artistFilterNames(video))) counts[trackCategory({ type: 'video', kind: video.kind })]++;
   }
   return counts;
+}
+
+export function emptyMediaCounts(): MediaCounts {
+  return { albums: 0, tracks: 0, playlists: 0, videos: 0, movies: 0, series: 0 };
+}
+
+/**
+ * {@link countMediaMatches} for every artist filter at once: what each name (lower-cased) would
+ * find next to the plain tags in `activeTags`. One pass over the library, however many people.
+ */
+export function countMediaByArtist(
+  library: {
+    tracks: readonly TrackInfo[];
+    videos: readonly TrackInfo[];
+    albums: readonly AlbumInfo[];
+    playlists: readonly PlaylistInfo[];
+  },
+  activeTags: readonly string[],
+): Map<string, MediaCounts> {
+  const { tags } = splitActiveTags(activeTags);
+  const tracksById = new Map([...library.tracks, ...library.videos].map((track) => [track.id, track]));
+  const result = new Map<string, MediaCounts>();
+  const add = (names: Iterable<string>, category: MediaCategory): void => {
+    for (const name of new Set([...names].map((n) => n.toLowerCase()))) {
+      let counts = result.get(name);
+      if (!counts) {
+        counts = emptyMediaCounts();
+        result.set(name, counts);
+      }
+      counts[category]++;
+    }
+  };
+  const namesOf = (trackIds: Iterable<string>): string[] =>
+    [...trackIds].flatMap((id) => { const track = tracksById.get(id); return track ? artistFilterNames(track) : []; });
+  for (const album of library.albums) {
+    if (album.kind === 'season' || !isGroupingAlbum(album) || !albumMatchesActiveTags(album, tracksById, tags)) continue;
+    add(namesOf(album.trackIds), 'albums');
+  }
+  for (const playlist of library.playlists) {
+    if (!playlistMatchesActiveTags(playlist, tracksById, tags)) continue;
+    add(namesOf(playlist.entries.map((entry) => entry.trackId)), 'playlists');
+  }
+  for (const track of [...library.tracks, ...library.videos]) {
+    if (trackMatchesActiveTags(track.tags, tags)) add(artistFilterNames(track), trackCategory(track));
+  }
+  return result;
 }
 
 /** Artist filters are OR-ed together: an item matches when any of its artists is one of them. */
@@ -309,7 +369,7 @@ export function trackMatchesHapticFilters(
 
 export function albumMatchesActiveTags(
   album: Pick<AlbumInfo, 'trackIds'>,
-  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & { artists?: readonly string[] }>,
+  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & ArtistFilterable>,
   activeTags: readonly string[],
 ): boolean {
   if (activeTags.length === 0) return true;
@@ -319,7 +379,7 @@ export function albumMatchesActiveTags(
   for (const trackId of album.trackIds) {
     const track = tracksById.get(trackId);
     if (!track) continue;
-    for (const artist of track.artists ?? []) availableArtists.add(artist);
+    for (const artist of artistFilterNames(track)) availableArtists.add(artist);
     for (const tag of track.tags) {
       available.add(tag.toLowerCase());
     }
@@ -347,7 +407,7 @@ export function albumMatchesHapticFilters(
 
 export function playlistMatchesActiveTags(
   playlist: Pick<PlaylistInfo, 'entries'>,
-  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & { artists?: readonly string[] }>,
+  tracksById: Map<string, Pick<TrackInfo, 'tags' | 'funscripts'> & ArtistFilterable>,
   activeTags: readonly string[],
 ): boolean {
   if (activeTags.length === 0) return true;
@@ -357,7 +417,7 @@ export function playlistMatchesActiveTags(
   for (const entry of playlist.entries) {
     const track = tracksById.get(entry.trackId);
     if (!track) continue;
-    for (const artist of track.artists ?? []) availableArtists.add(artist);
+    for (const artist of artistFilterNames(track)) availableArtists.add(artist);
     for (const tag of track.tags) {
       available.add(tag.toLowerCase());
     }

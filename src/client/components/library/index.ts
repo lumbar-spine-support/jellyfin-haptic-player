@@ -1,5 +1,5 @@
 import { qs } from '../../utils/html';
-import { fetchLibrary, FALLBACK_ART_DATA_URI, applyPlaylistCover, renderAlbumArt, renderTrackArt } from '../../api';
+import { fetchLibrary, FALLBACK_ART_DATA_URI, applyPlaylistCover, renderAlbumArt, renderPersonArt, renderTrackArt } from '../../api';
 import { buildUrl, trackHref, detailHref } from '../../router';
 import { renderHapticIcons, ROLE_ICON_CLASSES, ROLE_LABELS } from '../haptic/icons';
 import { formatHoursMinutes } from '../../utils/formatTime';
@@ -10,7 +10,9 @@ import {
     albumCategory,
     albumMatchesHapticFilters,
     applyGroupDisplay,
+    artistFilterNames,
     artistTagValue,
+    countMediaByArtist,
     countMediaMatches,
     filterAvailableTags,
     groupTagsByLetter,
@@ -28,21 +30,29 @@ import {
     type AlbumDisplayMode,
     type MediaCategory,
     type LibrarySortMode,
+    type MediaCounts,
     type SortableLibraryItem,
 } from '../../../shared/libraryFiltering';
-import type { AlbumInfo, LibraryResponse, PlaylistInfo, TrackInfo, FunscriptType } from '../../../shared/types';
+import { roleLabel } from '../../../shared/people';
+import type { AlbumInfo, LibraryResponse, PersonInfo, PlaylistInfo, TrackInfo, FunscriptType } from '../../../shared/types';
 import {
     cardHtml,
     emptyStateHtml,
+    personCardHtml,
     tagChipActiveHtml,
     tagChipArtistActiveHtml,
 } from './templates';
 import { createFavoriteButton, type FavoriteItem } from './favorites';
-import { createQueueMenu } from './queueMenu';
+import { createQueueMenu, type ItemMenuOptions } from './queueMenu';
 import { albumMediaType, createMediaRow, createTrackRow, mediaTypeCell, MEDIA_TYPE_ICONS, MEDIA_TYPE_LABELS, trackMediaType, type MediaType } from './mediaRows';
 import { trackTitle } from './titles';
 
-type LibraryViewMode = 'grid' | 'list' | 'tags';
+type LibraryViewMode = 'grid' | 'list' | 'tags' | 'people';
+/** The views that show media; "Apply filter" on a person returns to the last of them. */
+type ContentViewMode = Exclude<LibraryViewMode, 'people'>;
+
+const isContentViewMode = (value: unknown): value is ContentViewMode =>
+    value === 'grid' || value === 'list' || value === 'tags';
 
 /** A single media entry, rendered as a card in grid view and a row in list view. */
 interface LibraryRow extends SortableLibraryItem {
@@ -68,6 +78,11 @@ const MEDIA_FILTERS = [
 ] as const satisfies readonly (FilterOption & { key: MediaCategory })[];
 type MediaFilterKey = MediaCategory;
 
+/** As the tag view's badges name them; a person card shows the types it has items of. */
+const PERSON_COUNT_LABELS: Record<MediaCategory, string> = {
+    albums: 'Albums', tracks: 'Audio', playlists: 'Playlists', videos: 'Videos', movies: 'Movies', series: 'TV episodes',
+};
+
 /** Offered only when the library holds items of that type. */
 const OPTIONAL_MEDIA_FILTERS: ReadonlySet<MediaFilterKey> = new Set(['movies', 'series']);
 
@@ -89,12 +104,14 @@ export interface LibraryCallbacks {
     openTrack(trackId: string): void;
     openAlbum(albumId: string): void;
     openPlaylist(playlistId: string): void;
+    openPerson(personId: string): void;
     navigateTo(url: string): void;
     isLibraryRoute(): boolean;
     showLibrary(): void;
 }
 
 const VIEW_KEY = 'happy-view-mode';
+const CONTENT_VIEW_KEY = 'happy-content-view-mode';
 const LIBRARY_FILTERS_KEY = 'happy-library-filters';
 const LIBRARY_SORT_KEY = 'happy-library-sort';
 const CARD_SQUARE_GRID_CLASSES = 'col-6 col-sm-3 col-lg-2 col-xl-2 col-xxl-2';
@@ -117,6 +134,8 @@ export class Library {
     private readonly btnGrid = qs<HTMLElement>('#btn-view-grid');
     private readonly btnList = qs<HTMLElement>('#btn-view-list');
     private readonly btnTags = qs<HTMLElement>('#btn-view-tags');
+    private readonly btnPeople = qs<HTMLElement>('#btn-view-people');
+    private readonly peopleGrid = qs<HTMLElement>('#people-grid');
     private readonly tagView = qs<HTMLElement>('#tag-view');
     private readonly tagViewSelected = qs<HTMLElement>('#tag-view-selected');
     private readonly tagViewAvailable = qs<HTMLElement>('#tag-view-available');
@@ -133,6 +152,7 @@ export class Library {
     private videos: TrackInfo[] = [];
     private albums: AlbumInfo[] = [];
     private playlists: PlaylistInfo[] = [];
+    private people: PersonInfo[] = [];
     private searchQuery = '';
     private activeTags: string[] = [];
     private sortField: LibrarySortMode = 'title';
@@ -146,6 +166,7 @@ export class Library {
     /** Only the user's Jellyfin favorites (albums: those containing one). */
     private favoritesOnly = false;
     private currentViewMode: LibraryViewMode = 'grid';
+    private lastContentView: ContentViewMode = 'grid';
     private loaded = false;
     private forceSquareArtwork = false;
     private largePortraitArtwork = true;
@@ -167,6 +188,7 @@ export class Library {
             this.videos = data.videos;
             this.albums = data.albums;
             this.playlists = data.playlists;
+            this.people = data.people;
             this.bindMediaFilterMenu();
             this.render();
             this.loaded = true;
@@ -190,6 +212,7 @@ export class Library {
         this.batchAppenders.clear();
         this.grid.innerHTML = '';
         this.list.innerHTML = '';
+        this.renderPeople();
         const isSearching = this.searchQuery.length > 0;
 
         const shows = (key: MediaFilterKey): boolean => this.mediaFilters.size === 0 || this.mediaFilters.has(key);
@@ -341,44 +364,56 @@ export class Library {
 
     /** Renders batches of the active view until the page is tall enough to scroll to `top`. */
     renderUntilScrollable(top: number): void {
-        const container = this.currentViewMode === 'grid' ? this.grid : this.currentViewMode === 'list' ? this.list : null;
+        const container = this.currentViewMode === 'grid' ? this.grid : this.currentViewMode === 'list' ? this.list
+            : this.currentViewMode === 'people' ? this.peopleGrid : null;
         const appendBatch = container && this.batchAppenders.get(container);
         if (!appendBatch) return;
         const root = document.documentElement;
         while (root.scrollHeight < top + window.innerHeight && appendBatch());
     }
 
+    private applyView(mode: LibraryViewMode): void {
+        // Row batching pauses outside list view, and the people grid is only built in its own view:
+        // re-render to resume or build them.
+        const rerender = mode !== this.currentViewMode
+            && (mode === 'list' || mode === 'people' || this.currentViewMode === 'people');
+        this.currentViewMode = mode;
+        localStorage.setItem(VIEW_KEY, mode);
+        if (isContentViewMode(mode)) {
+            this.lastContentView = mode;
+            localStorage.setItem(CONTENT_VIEW_KEY, mode);
+        }
+        if (rerender && this.loaded) this.render();
+
+        this.applyViewModeVisibility();
+        this.btnGrid?.classList.toggle('active', mode === 'grid');
+        this.btnList?.classList.toggle('active', mode === 'list');
+        this.btnTags?.classList.toggle('active', mode === 'tags');
+        this.btnPeople?.classList.toggle('active', mode === 'people');
+        this.renderActiveTags();
+    }
+
     bindControls(): void {
         const storedView = localStorage.getItem(VIEW_KEY);
-        const viewMode: LibraryViewMode = storedView === 'list' || storedView === 'tags' ? storedView : 'grid';
-
-        const applyView = (mode: LibraryViewMode): void => {
-            // Row batching pauses outside list view; re-render to resume it.
-            const resumeRows = mode === 'list' && this.currentViewMode !== 'list' && this.loaded;
-            this.currentViewMode = mode;
-            localStorage.setItem(VIEW_KEY, mode);
-            if (resumeRows) this.render();
-
-            this.applyViewModeVisibility();
-            this.btnGrid?.classList.toggle('active', mode === 'grid');
-            this.btnList?.classList.toggle('active', mode === 'list');
-            this.btnTags?.classList.toggle('active', mode === 'tags');
-            this.renderActiveTags();
-        };
+        const viewMode: LibraryViewMode = isContentViewMode(storedView) || storedView === 'people' ? storedView : 'grid';
+        const storedContentView = localStorage.getItem(CONTENT_VIEW_KEY);
+        this.lastContentView = isContentViewMode(storedContentView) ? storedContentView
+            : isContentViewMode(storedView) ? storedView : 'grid';
 
         const switchView = (mode: LibraryViewMode): void => {
             // Morph only on the library itself; the transition runs the update after a frame, so off
             // the library the switch must happen before navigating there.
             if (this.callbacks.isLibraryRoute()) {
-                if (mode !== this.currentViewMode) this.morphView(() => applyView(mode));
+                if (mode !== this.currentViewMode) this.morphView(() => this.applyView(mode));
                 return;
             }
-            applyView(mode);
+            this.applyView(mode);
             this.callbacks.navigateTo(buildUrl('library'));
         };
         this.btnGrid?.addEventListener('click', () => switchView('grid'));
         this.btnList?.addEventListener('click', () => switchView('list'));
         this.btnTags?.addEventListener('click', () => switchView('tags'));
+        this.btnPeople?.addEventListener('click', () => switchView('people'));
         this.navbarHomeLink?.addEventListener('click', (event) => {
             event.preventDefault();
             this.callbacks.navigateTo(buildUrl('library'));
@@ -402,7 +437,18 @@ export class Library {
         this.bindFavoritesFilter();
         this.bindSortControls();
 
-        applyView(viewMode);
+        this.applyView(viewMode);
+    }
+
+    /**
+     * "Apply filter" of a person: adds their artist filter and goes back to the media view used
+     * last (cards, list or tags), clearing a name search that only made sense among people.
+     */
+    applyPersonFilter(name: string): void {
+        if (this.searchInput) this.searchInput.value = '';
+        this.searchQuery = '';
+        if (this.currentViewMode === 'people') this.applyView(this.lastContentView);
+        this.addTag(makeArtistTag(name));
     }
 
     renderActiveTags(): void {
@@ -417,7 +463,8 @@ export class Library {
         if (label) container.appendChild(label);
 
         const q = this.searchQuery.trim();
-        const suggested = q ? this.getSuggestions(q) : [];
+        // Among people, the search narrows the cards by name instead.
+        const suggested = q && this.currentViewMode !== 'people' ? this.getSuggestions(q) : [];
 
         const showList = this.activeTags.length > 0 || suggested.length > 0;
         if (!showList) {
@@ -426,15 +473,7 @@ export class Library {
         }
         container.classList.remove('d-none');
 
-        for (const tag of this.activeTags) {
-            const div = document.createElement('div');
-            const artist = isArtistTag(tag) ? artistTagValue(tag) : null;
-            div.innerHTML = artist === null ? tagChipActiveHtml({ tag }) : tagChipArtistActiveHtml({ artist });
-            const chip = div.firstElementChild as HTMLButtonElement;
-            chip.title = artist === null ? `Remove filter: ${tag}` : `Remove artist filter: ${artist}`;
-            chip.addEventListener('click', () => this.removeTag(tag));
-            container.appendChild(chip);
-        }
+        for (const tag of this.activeTags) container.appendChild(this.activeChip(tag));
 
         for (const suggestion of suggested) {
             const chip = document.createElement('button');
@@ -475,6 +514,17 @@ export class Library {
         }
     }
 
+    /** A selected tag or artist filter; clicking it removes the filter. */
+    private activeChip(tag: string): HTMLButtonElement {
+        const div = document.createElement('div');
+        const artist = isArtistTag(tag) ? artistTagValue(tag) : null;
+        div.innerHTML = artist === null ? tagChipActiveHtml({ tag }) : tagChipArtistActiveHtml({ artist });
+        const chip = div.firstElementChild as HTMLButtonElement;
+        chip.title = artist === null ? `Remove filter: ${tag}` : `Remove artist filter: ${artist}`;
+        chip.addEventListener('click', () => this.removeTag(tag));
+        return chip;
+    }
+
     renderTagSuggestions(): void {
         this.renderActiveTags();
     }
@@ -484,15 +534,9 @@ export class Library {
         this.tagViewSelected.innerHTML = '';
         this.tagViewAvailable.innerHTML = '';
 
-        const selected = this.activeTags.filter((tag) => !isArtistTag(tag));
-        for (const tag of selected) {
-            const div = document.createElement('div');
-            div.innerHTML = tagChipActiveHtml({ tag });
-            const chip = div.firstElementChild as HTMLButtonElement;
-            chip.title = `Remove filter: ${tag}`;
-            chip.addEventListener('click', () => this.removeTag(tag));
-            this.tagViewSelected.appendChild(chip);
-        }
+        // Artist filters (e.g. a person's "Apply filter") narrow the tags and counts too, so they show here.
+        const selected = this.activeTags;
+        for (const tag of selected) this.tagViewSelected.appendChild(this.activeChip(tag));
         if (selected.length > 1) {
             const clearAll = document.createElement('button');
             clearAll.type = 'button';
@@ -500,7 +544,7 @@ export class Library {
             clearAll.textContent = 'Clear all';
             clearAll.title = 'Clear all active tags';
             clearAll.addEventListener('click', () => {
-                this.activeTags = this.activeTags.filter((tag) => isArtistTag(tag));
+                this.activeTags = [];
                 this.callbacks.navigateTo(buildUrl('library', undefined, this.activeTags));
                 this.renderActiveTags();
                 this.render();
@@ -613,9 +657,12 @@ export class Library {
         const tags = mode === 'tags';
         this.grid?.classList.toggle('d-none', !this.loaded || mode !== 'grid');
         this.table?.classList.toggle('d-none', !this.loaded || mode !== 'list');
+        this.peopleGrid?.classList.toggle('d-none', !this.loaded || mode !== 'people');
         this.tagView?.classList.toggle('d-none', !this.loaded || !tags);
         this.tagViewCounts?.classList.toggle('d-none', !this.loaded || !tags);
-        document.querySelectorAll<HTMLElement>('.library-filter-group').forEach((el) => el.classList.toggle('d-none', tags));
+        // Media type, haptics, favorites and sort only apply to media.
+        document.querySelectorAll<HTMLElement>('.library-filter-group')
+            .forEach((el) => el.classList.toggle('d-none', tags || mode === 'people'));
         if (tags) this.activeTagsEl?.classList.add('d-none');
     }
 
@@ -634,6 +681,7 @@ export class Library {
         if (hidden) {
             this.grid?.classList.add(hidden);
             this.table?.classList.add(hidden);
+            this.peopleGrid?.classList.add(hidden);
         } else {
             this.grid?.classList.remove('d-none');
             this.table?.classList.remove('d-none');
@@ -655,6 +703,10 @@ export class Library {
 
     getPlaylist(id: string): PlaylistInfo | undefined {
         return this.playlists.find((p) => p.id === id);
+    }
+
+    getPerson(id: string): PersonInfo | undefined {
+        return this.people.find((p) => p.id === id);
     }
 
     /** Drops a playlist deleted from HAPPY, without reloading the library. */
@@ -897,7 +949,7 @@ export class Library {
         let tracks = list;
         const allowedHapticTypes = [...this.hapticFilters];
         if (this.activeTags.length > 0) {
-            tracks = tracks.filter((t) => trackMatchesActiveTags(t.tags, this.activeTags, t.artists));
+            tracks = tracks.filter((t) => trackMatchesActiveTags(t.tags, this.activeTags, artistFilterNames(t)));
         }
         if (allowedHapticTypes.length > 0) {
             tracks = tracks.filter((t) => trackMatchesHapticFilters(t, allowedHapticTypes));
@@ -978,11 +1030,11 @@ export class Library {
         return [...set].sort((a, b) => a.localeCompare(b));
     }
 
-    /** Albums and playlists are built from tracks, so the tracks' artists cover theirs too. */
+    /** Albums and playlists are built from tracks, so the tracks' artists and people cover theirs too. */
     private getAllArtists(): string[] {
         const byLower = new Map<string, string>();
         for (const track of this.allMedia()) {
-            for (const artist of track.artists) {
+            for (const artist of artistFilterNames(track)) {
                 const trimmed = artist.trim();
                 const key = trimmed.toLowerCase();
                 if (trimmed && !byLower.has(key)) byLower.set(key, trimmed);
@@ -1038,7 +1090,7 @@ export class Library {
             event.preventDefault();
             this.callbacks.openAlbum(album.id);
         });
-        this.addCardActions(col, null, () => [...album.trackIds], album.title);
+        this.addCardActions(col, null, { label: album.title, trackIds: () => [...album.trackIds], jellyfinId: album.jellyfinId });
         this.applyCardAspect(col);
         return col;
     }
@@ -1062,7 +1114,7 @@ export class Library {
             event.preventDefault();
             this.callbacks.openTrack(track.id);
         });
-        this.addCardActions(col, track, () => [track.id], trackTitle(track));
+        this.addCardActions(col, track, { label: trackTitle(track), trackIds: () => [track.id], jellyfinId: track.id });
         this.applyCardAspect(col);
         return col;
     }
@@ -1104,18 +1156,81 @@ export class Library {
             event.preventDefault();
             this.callbacks.openPlaylist(playlist.id);
         });
-        this.addCardActions(col, playlist, () => playlist.entries.map((entry) => entry.trackId), playlist.name,
-            playlist.canDelete ? playlist.id : undefined);
+        this.addCardActions(col, playlist, {
+            label: playlist.name,
+            trackIds: () => playlist.entries.map((entry) => entry.trackId),
+            deletablePlaylistId: playlist.canDelete ? playlist.id : undefined,
+            jellyfinId: playlist.id,
+        });
         return col;
     }
 
-    /** Heart (for Jellyfin items) and queue menu next to the card's meta line. */
-    private addCardActions(col: HTMLElement, item: FavoriteItem | null, trackIds: () => string[], label: string, deletablePlaylistId?: string): void {
+    /** Heart (for Jellyfin items) and "⋯" menu next to the card's meta line. */
+    private addCardActions(col: HTMLElement, item: FavoriteItem | null, menu: ItemMenuOptions): void {
         const group = document.createElement('span');
         group.className = 'd-flex align-items-center gap-2 flex-shrink-0';
         if (item) group.appendChild(createFavoriteButton(item));
-        group.appendChild(createQueueMenu(trackIds, label, deletablePlaylistId));
+        group.appendChild(createQueueMenu(menu));
         col.querySelector('[data-card-actions]')?.appendChild(group);
+    }
+
+    /**
+     * The people view: a card per person with something to show next to the selected tags,
+     * narrowed by the search box to matching names. Built only while it is the current view.
+     */
+    private renderPeople(): void {
+        const grid = this.peopleGrid;
+        if (!grid) return;
+        grid.innerHTML = '';
+        if (this.currentViewMode !== 'people') return;
+        const library = { tracks: this.tracks, videos: this.videos, albums: this.albums, playlists: this.playlists };
+        const counts = countMediaByArtist(library, this.activeTags);
+        const q = this.searchQuery.toLowerCase();
+        const visible = this.people.flatMap((person) => {
+            const personCounts = counts.get(person.name.toLowerCase());
+            const any = personCounts !== undefined && Object.values(personCounts).some((count) => count > 0);
+            return any && (!q || person.name.toLowerCase().includes(q)) ? [{ person, counts: personCounts }] : [];
+        });
+        if (visible.length === 0) {
+            const filtered = q.length > 0 || this.activeTags.some((tag) => !isArtistTag(tag));
+            grid.innerHTML = emptyStateHtml({ message: filtered ? 'No people match your search or tags.' : 'No people found in the library.' });
+            return;
+        }
+        this.appendInBatches(grid, visible.map(({ person, counts: personCounts }) => () => this.createPersonCard(person, personCounts)));
+    }
+
+    private createPersonCard(person: PersonInfo, counts: MediaCounts): HTMLElement {
+        const col = document.createElement('div');
+        col.className = CARD_SQUARE_GRID_CLASSES;
+        col.innerHTML = personCardHtml({
+            href: buildUrl('person', person.id),
+            artSrc: renderPersonArt(person),
+            fallbackArt: FALLBACK_ART_DATA_URI,
+            name: person.name,
+            roles: person.roles.map(roleLabel).join(', '),
+        });
+        col.querySelector('a')?.addEventListener('click', (event) => {
+            event.preventDefault();
+            this.callbacks.openPerson(person.id);
+        });
+        const countsEl = col.querySelector<HTMLElement>('[data-person-counts]');
+        for (const { key, icon } of MEDIA_FILTERS) {
+            if (!counts[key]) continue;
+            const entry = document.createElement('span');
+            entry.className = 'person-count';
+            entry.title = `${PERSON_COUNT_LABELS[key]}: ${counts[key]}`;
+            const i = document.createElement('i');
+            i.className = icon;
+            i.setAttribute('aria-hidden', 'true');
+            entry.append(i, document.createTextNode(String(counts[key])));
+            countsEl?.appendChild(entry);
+        }
+        this.addCardActions(col, person, {
+            label: person.name,
+            applyFilter: () => this.applyPersonFilter(person.name),
+            jellyfinId: person.id,
+        });
+        return col;
     }
 
     private createAlbumRow(album: AlbumInfo, tracksById: Map<string, TrackInfo>): HTMLElement {
@@ -1128,7 +1243,8 @@ export class Library {
             year: album.year,
             duration: formatHoursMinutes(album.durationSeconds),
             hapticIcons: renderHapticIcons(this.albumFunscriptTypes(album, tracksById)),
-        }, () => this.callbacks.openAlbum(album.id), { item: null, trackIds: () => [...album.trackIds], label: album.title });
+        }, () => this.callbacks.openAlbum(album.id),
+            { item: null, trackIds: () => [...album.trackIds], label: album.title, jellyfinId: album.jellyfinId });
     }
 
     private createPlaylistRow(playlist: PlaylistInfo, tracksById: Map<string, TrackInfo>): HTMLElement {
@@ -1146,6 +1262,7 @@ export class Library {
             trackIds: () => playlist.entries.map((entry) => entry.trackId),
             label: playlist.name,
             deletablePlaylistId: playlist.canDelete ? playlist.id : undefined,
+            jellyfinId: playlist.id,
         });
         applyPlaylistCover(tr.querySelector('img'), playlist.entries.map((entry) => tracksById.get(entry.trackId)));
         return tr;

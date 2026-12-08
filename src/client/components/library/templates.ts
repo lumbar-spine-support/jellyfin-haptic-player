@@ -1,4 +1,5 @@
 import cardTemplate from './templates/card.html';
+import personCardTemplate from './templates/person-card.html';
 import sectionHeadingTemplate from './templates/section-heading.html';
 import mediaRowTemplate from './templates/media-row.html';
 import emptyStateTemplate from './templates/empty-state.html';
@@ -18,6 +19,17 @@ export function cardHtml(values: {
     meta: string;
 }): string {
     return renderTemplate(cardTemplate, values);
+}
+
+/** A person of the people view; the counts and actions are filled in afterwards. */
+export function personCardHtml(values: {
+    href: string;
+    artSrc: string;
+    fallbackArt: string;
+    name: string;
+    roles: string;
+}): string {
+    return renderTemplate(personCardTemplate, values);
 }
 
 export function sectionHeadingHtml(values: { title: string }): string {

@@ -157,7 +157,9 @@ $settings-font-size: 0.875rem;
 }
 
 // CSS grid (instead of flex row) so portrait cards can span 2×2 cells; dense flow backfills gaps.
-#track-grid {
+// The people view lays out its cards the same way.
+#track-grid,
+#people-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-flow: row dense;
@@ -180,6 +182,24 @@ $settings-font-size: 0.875rem;
 
   >.col-12 {
     grid-column: 1 / -1;
+  }
+}
+
+// People's pictures are portraits (Jellyfin's are 2:3): every card the same, faces kept in view.
+.person-card .track-art {
+  max-height: none;
+  aspect-ratio: 2 / 3;
+  object-position: center top;
+}
+
+.person-counts {
+  gap: 0.5rem;
+  font-size: 0.7rem;
+
+  .person-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
   }
 }
 

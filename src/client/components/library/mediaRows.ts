@@ -5,7 +5,7 @@ import type { AlbumInfo, TrackInfo } from '../../../shared/types';
 import { trackTitle } from './titles';
 import { mediaRowHtml } from './templates';
 import { createFavoriteButton, type FavoriteItem } from './favorites';
-import { createQueueMenu } from './queueMenu';
+import { createQueueMenu, type ItemMenuOptions } from './queueMenu';
 
 export type MediaType = 'audio' | 'video' | 'album' | 'playlist' | 'movie' | 'episode' | 'season';
 
@@ -39,12 +39,9 @@ export function mediaTypeCell(type: MediaType): { typeIcon: string; typeLabel: s
     return { typeIcon: MEDIA_TYPE_ICONS[type], typeLabel: MEDIA_TYPE_LABELS[type] };
 }
 
-/** What the last cell of a row offers: a heart for Jellyfin items (not client-side albums) and the queue menu. */
-export interface MediaRowActions {
+/** What the last cell of a row offers: a heart for Jellyfin items (not client-side albums) and the "⋯" menu. */
+export interface MediaRowActions extends ItemMenuOptions {
     item: FavoriteItem | null;
-    trackIds: () => string[];
-    label: string;
-    deletablePlaylistId?: string;
 }
 
 /** The columns every row shares; the caller adds what the row offers. */
@@ -72,7 +69,7 @@ export function createMediaRow(values: Parameters<typeof mediaRowHtml>[0], onCli
     const group = document.createElement('span');
     group.className = 'd-inline-flex align-items-center gap-3';
     if (actions.item) group.appendChild(createFavoriteButton(actions.item));
-    group.appendChild(createQueueMenu(actions.trackIds, actions.label, actions.deletablePlaylistId));
+    group.appendChild(createQueueMenu(actions));
     tr.appendChild(actionCell(group));
     return tr;
 }
@@ -92,7 +89,8 @@ function trackRowValues(track: TrackInfo): Parameters<typeof mediaRowHtml>[0] {
 
 /** A row for one audio file or video. */
 export function createTrackRow(track: TrackInfo, onClick: () => void): HTMLTableRowElement {
-    return createMediaRow(trackRowValues(track), onClick, { item: track, trackIds: () => [track.id], label: trackTitle(track) });
+    return createMediaRow(trackRowValues(track), onClick,
+        { item: track, trackIds: () => [track.id], label: trackTitle(track), jellyfinId: track.id });
 }
 
 export interface EditRowActions {

@@ -60,3 +60,10 @@ export function trickplayVtt(
         cropHeight: vr?.layout === 'tb' ? Math.floor(trickplay.height / 2) : undefined,
     }, (index) => trickplaySheetUrl(endpoint, track.id, trickplay, index));
 }
+
+/** An item's page in Jellyfin's web client (`<jellyfin>/web/#/details?id=…&serverId=…`). */
+export function jellyfinWebUrl(serverUrl: string, itemId: string, serverId: string): string {
+    const query = new URLSearchParams({ id: itemId });
+    if (serverId) query.set('serverId', serverId);
+    return `${serverUrl}/web/#/details?${query}`;
+}
