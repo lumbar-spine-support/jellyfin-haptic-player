@@ -274,3 +274,25 @@ test(`${TAG} nothing is cued while a track owns playback`, () => {
     controller.enqueue(['t2']);
     assert.equal(controller.cued, null);
 });
+
+test(`${TAG} restoring the last file cues it paused at its position and queues it alone`, () => {
+    const { controller, session, queue } = setup();
+    const cued: Array<{ id: string; position: number }> = [];
+    session.cue = (request: { id: string }, position: number) => {
+        cued.push({ id: request.id, position });
+        session.activeTrackId = request.id;
+        session.emit();
+    };
+    assert.equal(controller.cue('t2', 95), true);
+    assert.deepEqual(cued, [{ id: 't2', position: 95 }]);
+    assert.equal(queue.currentId, 't2');
+    assert.deepEqual(controller.canStep, { prev: false, next: false });
+});
+
+test(`${TAG} a restored file that left the library is not cued`, () => {
+    const { controller, session } = setup();
+    let called = false;
+    session.cue = () => { called = true; };
+    assert.equal(controller.cue('gone', 10), false);
+    assert.equal(called, false);
+});

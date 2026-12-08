@@ -146,6 +146,19 @@ export class PlaybackSession {
     }
 
     /**
+     * Puts `request` into the slot that owns playback, paused at `position` seconds, as if it had
+     * been playing: the footer, queue and haptics follow it. For restoring the last played file
+     * on page load; does nothing once something owns playback.
+     */
+    cue(request: PlaybackRequest, position: number): void {
+        if (this.activeTrackId) return;
+        this.loadSlot(this.activeIndex, request, position);
+        this.applyVisibility();
+        this.syncFocusedVisible();
+        this.emit();
+    }
+
+    /**
      * Explicit play request. The slot on screen takes it over when it is already
      * showing that track, so starting an album from its page plays the player
      * the user is looking at instead of the hidden one; anything else (a queue
@@ -199,13 +212,13 @@ export class PlaybackSession {
         this.emit();
     }
 
-    private loadSlot(index: number, request: PlaybackRequest): void {
+    private loadSlot(index: number, request: PlaybackRequest, startAt = 0): void {
         const slot = this.slots[index];
         if (slot.request?.id !== request.id) {
             slot.el.store.pause();
             slot.stream?.detach();
             const media = slot.el.querySelector('video');
-            slot.stream = media ? this.loader(media, request) : null;
+            slot.stream = media ? this.loader(media, request, startAt) : null;
         }
         const artist = request.artist.trim();
         const year = request.year.trim();

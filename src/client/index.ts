@@ -35,6 +35,7 @@ import { setQueueActions } from './components/library/queueMenu';
 import { jellyfinLoader } from './components/player/stream';
 import { mountPlaybackInfo } from './components/player/playbackInfo';
 import { mountTrackMenus } from './components/player/trackMenus';
+import { clearResumePoint, readResumePoint, rememberPlayback } from './components/player/resume';
 import { showToast } from './utils/toast';
 import { settleImagePlaceholders } from './utils/imagePlaceholders';
 import { descriptionPlaceholderHtml, tagsPlaceholderHtml } from './templates';
@@ -301,6 +302,8 @@ class App {
     await this.library.load();
     void prefetchServerId();
     await yieldToMain();
+    // Before routing, so the restored file's own page shows the same (cued) player.
+    this.restorePlayback();
     await this.router.start();
 
     // Closing or backgrounding the tab must silence the devices, not leave them running.
@@ -316,6 +319,23 @@ class App {
       if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
       this.navigateTo(link.href);
+    });
+  }
+
+  /** Reopens the file played last, paused where it was left, and keeps that point saved from now on. */
+  private restorePlayback(): void {
+    let storage: Storage;
+    try {
+      storage = window.localStorage;
+    } catch {
+      return;
+    }
+    const point = readResumePoint(storage);
+    if (point && !this.playback.cue(point.trackId, point.position)) clearResumePoint(storage);
+    const flush = rememberPlayback(this.session, storage);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flush();
     });
   }
 
