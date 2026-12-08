@@ -43,6 +43,8 @@ function libraryRoutes(overrides: Record<string, Response> = {}): Route {
         if (path.startsWith('/Items?')) return json({ Items: [AUDIO, VIDEO] });
         if (path.startsWith('/Playlists/p%201/Items')) return json({ Items: [VIDEO, { Id: 'gone' }, AUDIO] });
         if (path.startsWith('/Playlists/p2/Items')) return json({ Items: [] });
+        if (path.startsWith('/Persons?')) return json({ Items: [{ Id: 'per1', UserData: { IsFavorite: true } }] });
+        if (path.startsWith('/Artists?')) return json({ Items: [] });
         return undefined;
     };
 }

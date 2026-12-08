@@ -1,4 +1,4 @@
-import { fetchFunscript, trackFunscripts, fetchDoc, docAssetUrl, fetchVersion, fetchClientSettings, logout, artworkUrl, chaptersVttUrl, useJellyfin, createJellyfinPlaylist, updateJellyfinPlaylist, deleteJellyfinPlaylist } from './api';
+import { fetchFunscript, trackFunscripts, fetchDoc, docAssetUrl, fetchVersion, fetchClientSettings, logout, artworkUrl, chaptersVttUrl, useJellyfin, createJellyfinPlaylist, updateJellyfinPlaylist, deleteJellyfinPlaylist, fetchPersonOverview, jellyfinItemUrl, prefetchServerId } from './api';
 import { JellyfinRequestError } from './jellyfin/library';
 import { JellyfinConnection } from './jellyfin/connection';
 import { ensureSignedIn, showMissingServerNotice } from './jellyfin/signIn';
@@ -168,6 +168,7 @@ class App {
       player: (id) => this.openTrack(id, false, undefined, false),
       playlist: async (id) => this.showPlaylistDetail(id, false),
       album: async (id) => this.showAlbumDetail(id, false),
+      person: async (id) => this.showPersonDetail(id, false),
       library: () => this.showLibrary(false),
       dglabSandbox: () => this.showDglabSandbox(),
     });
@@ -175,6 +176,7 @@ class App {
       openTrack: (id) => { void this.openTrack(id, true); },
       openAlbum: (id) => this.showAlbumDetail(id, true),
       openPlaylist: (id) => this.showPlaylistDetail(id, true),
+      openPerson: (id) => this.showPersonDetail(id, true),
       navigateTo: (url) => this.navigateTo(url),
       isLibraryRoute: () => this.router.isLibraryRoute(),
       showLibrary: () => this.showLibrary(false),
@@ -185,6 +187,10 @@ class App {
       playCollection: (source, shuffle) => { void this.playCollection(source, shuffle); },
       enqueue: (ids) => this.enqueue(ids),
       savePlaylist: (playlist, changes) => this.savePlaylist(playlist, changes),
+      loadPersonOverview: (id) => fetchPersonOverview(id),
+      descriptionHeadingLimit: () => this.settings.descriptionHeadingLimit,
+      applyPersonFilter: (name) => this.library.applyPersonFilter(name),
+      openInJellyfin: (id) => openInJellyfin(id),
     });
     this.playback = new PlaybackController(this.library, this.queue, session);
     publishQueue(this.queue, this.playback, this.library, (request) => this.saveQueue(request));
@@ -195,6 +201,7 @@ class App {
       },
       enqueue: (ids) => this.enqueue(ids),
       deletePlaylist: (id, name) => { void this.deletePlaylist(id, name); },
+      openInJellyfin: (id) => openInJellyfin(id),
     });
     // The heart in each player's top bar asks about the track that player holds.
     setFavoriteTarget({
@@ -292,6 +299,7 @@ class App {
     // A file page opened directly waits for the library; until then its sections glow.
     if (new URLSearchParams(location.search).get('view') === 'player') this.showPlayerPlaceholders();
     await this.library.load();
+    void prefetchServerId();
     await yieldToMain();
     await this.router.start();
 
@@ -617,6 +625,17 @@ class App {
     document.title = `${album.title} — HAPPY`;
   }
 
+  private showPersonDetail(personId: string, pushState: boolean): void {
+    const person = this.library.getPerson(personId);
+    if (!person) {
+      this.navigateTo(buildUrl('library'));
+      return;
+    }
+    this.enterDetailView({ personId }, buildUrl('person', personId), pushState);
+    this.detail.showPerson(person);
+    document.title = `${person.name} — HAPPY`;
+  }
+
   private enqueue(trackIds: string[]): void {
     this.playback.enqueue(trackIds);
     showToast(`${this.queuedLabel(trackIds)} added to queue · ${this.queue.upcoming.length} up next`);
@@ -879,6 +898,14 @@ interface PendingScript {
 async function settled(scripts: readonly PendingScript[]): Promise<LoadedScript[]> {
   const loaded = await Promise.all(scripts.map((script) => script.loaded));
   return loaded.filter((script): script is LoadedScript => script !== null);
+}
+
+/**
+ * "Jump to Jellyfin": the item's page in Jellyfin's web client, in a new tab so playback here goes
+ * on. Opened straight from the click, which popup blockers allow.
+ */
+function openInJellyfin(itemId: string): void {
+  window.open(jellyfinItemUrl(itemId), '_blank', 'noopener');
 }
 
 function whenIdle(fn: () => void): void {

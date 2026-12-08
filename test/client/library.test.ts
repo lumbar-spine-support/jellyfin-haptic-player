@@ -136,6 +136,7 @@ function makeCallbacks(): LibraryCallbacks {
         openTrack: () => { },
         openAlbum: () => { },
         openPlaylist: () => { },
+        openPerson: () => { },
         navigateTo: () => { },
         isLibraryRoute: () => true,
         showLibrary: () => { },

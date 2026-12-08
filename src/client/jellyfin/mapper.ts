@@ -1,5 +1,6 @@
-import type { ChapterSource, EpisodeInfo, FunscriptInfo, LibraryResponse, PlaylistInfo, TrackInfo, TrickplayInfo, VideoKind } from '../../shared/types';
+import type { ChapterSource, EpisodeInfo, FunscriptInfo, LibraryResponse, PersonCredit, PlaylistInfo, TrackInfo, TrickplayInfo, VideoKind } from '../../shared/types';
 import { buildAlbums, buildSeasons } from '../../shared/albums';
+import { buildPeople } from '../../shared/people';
 import { normalizeChapters } from '../../shared/chapters';
 import { parseFunscriptName, type FunscriptSuffixes } from '../../shared/funscriptNames';
 import type { HappyFunscriptListing, JellyfinItemDto, JellyfinPlaylist } from './dto';
@@ -85,6 +86,24 @@ function artistOf(item: JellyfinItemDto): string {
     return item.AlbumArtist?.trim() || uniqueTrimmed(item.Artists ?? []).join(', ') || crewOf(item).join(', ');
 }
 
+/**
+ * Everyone Jellyfin credits on the item, each name once: its people (actors, directors, authors, …)
+ * and then its music artists and album artists. Entries without an item id are left out: they have
+ * no Jellyfin page.
+ */
+export function creditsOf(item: JellyfinItemDto): PersonCredit[] {
+    const credits = new Map<string, PersonCredit>();
+    const add = (id: string | null | undefined, name: string | null | undefined, role: string, imageTag: string | null): void => {
+        const trimmed = name?.trim();
+        if (!id || !trimmed || credits.has(trimmed.toLowerCase())) return;
+        credits.set(trimmed.toLowerCase(), { id, name: trimmed, role, imageTag });
+    };
+    for (const person of item.People ?? []) add(person.Id, person.Name, person.Type?.trim() || 'Person', person.PrimaryImageTag ?? null);
+    for (const artist of item.ArtistItems ?? []) add(artist.Id, artist.Name, 'Artist', null);
+    for (const artist of item.AlbumArtists ?? []) add(artist.Id, artist.Name, 'Artist', null);
+    return [...credits.values()];
+}
+
 function kindOf(item: JellyfinItemDto): VideoKind | undefined {
     if (item.Type === 'Movie') return 'movie';
     if (item.Type === 'Episode') return 'episode';
@@ -134,6 +153,7 @@ export function toTrack(item: JellyfinItemDto, scripts: HappyFunscriptListing[st
     const durationSeconds = Math.max(0, Math.floor((item.RunTimeTicks ?? 0) / TICKS_PER_SECOND));
     const artworkTag = item.ImageTags?.Primary ?? null;
     const albumArtist = item.AlbumArtist?.trim();
+    const people = creditsOf(item);
     const track: TrackInfo = {
         id: item.Id,
         type,
@@ -144,6 +164,8 @@ export function toTrack(item: JellyfinItemDto, scripts: HappyFunscriptListing[st
         artists: artistsOf(item),
         ...(albumArtist ? { albumArtist } : {}),
         album: item.Album?.trim() ?? '',
+        ...(item.AlbumId ? { albumId: item.AlbumId } : {}),
+        ...(people.length ? { people } : {}),
         year: item.ProductionYear ? String(item.ProductionYear) : '',
         trackNumber: item.IndexNumber ?? null,
         hasArtwork: artworkTag !== null,
@@ -190,12 +212,16 @@ export function toPlaylist(playlist: JellyfinPlaylist, tracksById: Map<string, T
     };
 }
 
-/** Builds the in-memory library from Jellyfin items, the plugin's funscript listing and playlists. */
+/**
+ * Builds the in-memory library from Jellyfin items, the plugin's funscript listing and playlists.
+ * `favoritePeopleIds` are the people and music artists the user marked as favorites.
+ */
 export function buildLibrary(
     items: readonly JellyfinItemDto[],
     funscripts: HappyFunscriptListing,
     playlists: readonly JellyfinPlaylist[],
     options: MapOptions,
+    favoritePeopleIds: ReadonlySet<string> = new Set(),
 ): LibraryResponse {
     const media = items
         .map((item) => toTrack(item, funscripts[item.Id], options))
@@ -206,5 +232,6 @@ export function buildLibrary(
         videos: media.filter((track) => track.type === 'video'),
         albums: [...buildAlbums(media), ...buildSeasons(media)],
         playlists: playlists.map((playlist) => toPlaylist(playlist, tracksById)).filter((playlist) => playlist.entries.length > 0),
+        people: buildPeople(media, favoritePeopleIds),
     };
 }

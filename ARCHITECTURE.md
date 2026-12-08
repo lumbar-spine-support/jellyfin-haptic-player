@@ -172,7 +172,8 @@ is there on the file page, in fullscreen and on phones. The app publishes one
 both slots reads it. The footer stays the way back to the playing file plus
 play/pause and mute. Tracks are only added from the library, through
 `components/library/queueMenu.ts` ("Play next" / "Add to queue"; playlists the
-user may delete, `PlaylistInfo.canDelete`, also get "Delete playlist").
+user may delete, `PlaylistInfo.canDelete`, also get "Delete playlist"). A person's
+page plays all of `PersonInfo.trackIds` shuffled, as `QueueSource` `{ type: 'person' }`.
 
 Saving: the whole queue (history included) can be stored as a private Jellyfin
 playlist, or written back to the playlist it came from
@@ -303,6 +304,11 @@ Media elements cannot send headers, so stream and trickplay sheet URLs carry the
 
 - the track id is the Jellyfin item id; `filename` is the basename of `Path` and drives VR detection
 - tags are Jellyfin `Tags` ∪ `Genres` (case-insensitive), the description is the item `Overview`
+- `TrackInfo.people` lists everyone Jellyfin credits with an item id (all `People`, then
+  `ArtistItems` and `AlbumArtists`), each name once. The artist filter matches these names as well as
+  `artists` (`artistFilterNames()`), and `buildPeople()` gathers them by name into
+  `LibraryResponse.people` for the people view; favorite people come from `/Persons` and `/Artists`
+  with `isFavorite=true`
 - `TrackInfo.artists` lists each artist on its own (artist suggestions and filters match on it);
   `artist` is the joined display string. Audiobook authors come from the `Author` people, because
   Jellyfin's `Artists`/`AlbumArtist` of an audiobook may join them into one name or keep only the first
@@ -321,7 +327,7 @@ Media elements cannot send headers, so stream and trickplay sheet URLs carry the
   (`PlaybackSession.updateChapters()` swaps the chapter track without reloading the media)
 - trickplay uses the resolution closest to 320 px
 - favorites are Jellyfin's per-user `UserData.IsFavorite` (requested with `EnableUserData=true`) on
-  tracks, videos and playlists; client-side albums have none. HAPPY writes them back with
+  tracks, videos, playlists and people; client-side albums have none. HAPPY writes them back with
   `POST`/`DELETE /UserFavoriteItems/{id}` (`setFavorite()`), optimistically
 - besides favorites, the client only writes playlists, when the user saves the queue or a playlist
   edit (`playlists.ts`: `POST /Playlists` with `IsPublic: false`, `POST /Playlists/{id}` with the
