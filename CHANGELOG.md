@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.11.0](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.10.2...v1.11.0) (2026-12-08)
+
+
+### Features
+
+* **library:** add a people view and person pages ([40cc480](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/40cc480f77d82b62ff94a2e9d498f348fe9871b1))
+* **player:** resume the last played file after a reload ([bb77b39](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/bb77b39b4128f43168e7242f047a61e00a2ca01c))
+
+
+### Bug Fixes
+
+* **library:** list each artist of a track separately ([838f3bf](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/838f3bf02f184125e71fd2118ebdcbcddb60925d))
+* navbar layout for small width ([db1e3e0](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/db1e3e04842617471a6b7824d2b445cb8ed5ab47))
+
 ## [1.10.2](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.10.1...v1.10.2) (2026-12-07)
 
 
