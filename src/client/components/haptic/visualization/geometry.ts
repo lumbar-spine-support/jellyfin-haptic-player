@@ -100,17 +100,6 @@ export function decimateCurve(points: readonly CurvePoint[], startMs: number, ms
     return out;
 }
 
-/** Speed (position units per second) at which the heat scale saturates. */
-export const HEAT_MAX_SPEED = 500;
-const HEAT_BUCKETS = 32;
-
-/** Heat colour for a speed, quantised so neighbouring segments can share one stroke. */
-export function heatColor(speed: number): string {
-    const t = Math.min(1, Math.max(0, speed / HEAT_MAX_SPEED));
-    const bucket = Math.round(t * (HEAT_BUCKETS - 1)) / (HEAT_BUCKETS - 1);
-    return `hsl(${Math.round(240 * (1 - bucket))}, 90%, 55%)`;
-}
-
 /** Estimates media time between coarse store updates using the wall clock. */
 export class MediaClock {
     private time = 0;

@@ -168,7 +168,11 @@ If your funscripts use another naming pattern, such as `file-prostate.funscript`
 
 ### Timelines
 
-The file page draws a timeline per funscript. Use the buttons next to it to zoom in around the playhead, hide the timelines, or unlock seeking by clicking a timeline.
+The file page draws a timeline per funscript, coloured by movement speed (blue = slow, red = fast). Use the buttons next to it to zoom in around the playhead, hide the timelines, or unlock seeking by clicking a timeline.
+
+### Coloured progress bar
+
+While a toy is connected, the player's progress bar shows the same speed colours for the scripts assigned to it. With several scripts, each part of the bar takes the fastest of them. The bar follows as you connect toys or change assignments, and keeps its usual look while no toy is connected. Turn it off with **Color Seek Bar by Funscript** under *Appearance* in the settings.
 
 ### Auto funscript
 

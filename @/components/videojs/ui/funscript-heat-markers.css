@@ -1,0 +1,42 @@
+@layer components {
+    @scope (.media-skin) {
+        /* Lies over the track, at its height, and lets pointer events through to the slider. */
+        .media-funscript-heat-markers {
+            position: absolute;
+            inset-inline: 0;
+            height: var(--media-spacing);
+            border-radius: 9999px;
+            overflow: hidden;
+            pointer-events: none;
+            /* Played time in full colour, the rest dimmed, so progress stays readable without the fill. */
+            mask-image: linear-gradient(to right,
+                    #000 var(--media-slider-fill, 0%),
+                    rgb(0 0 0 / 0.45) var(--media-slider-fill, 0%));
+
+            &[data-empty] {
+                display: none;
+            }
+
+            > * {
+                position: absolute;
+                inset-block: 0;
+                left: var(--media-slider-marker-start);
+                /* A hair wider so neighbouring spans leave no seam. */
+                width: calc(var(--media-slider-marker-width) + 1px);
+                background-color: var(--funscript-heat-color, transparent);
+            }
+        }
+
+        .media-time-slider[data-dragging] .media-funscript-heat-markers {
+            mask-image: linear-gradient(to right,
+                    #000 var(--media-slider-pointer, 0%),
+                    rgb(0 0 0 / 0.45) var(--media-slider-pointer, 0%));
+        }
+
+        @media (forced-colors: active) {
+            .media-funscript-heat-markers {
+                display: none;
+            }
+        }
+    }
+}

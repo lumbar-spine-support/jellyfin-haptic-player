@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MediaClock, curvePoints, decimateCurve, heatColor, HEAT_MAX_SPEED } from '../../src/client/components/haptic/visualization/geometry';
+import { MediaClock, curvePoints, decimateCurve } from '../../src/client/components/haptic/visualization/geometry';
+import { heatColor, HEAT_MAX_SPEED } from '../../src/shared/heat';
 import { prepareScript, type InterpolationMethod } from '../../src/shared/interpolation';
 
 const TAG = '[client:vizGeometry]';

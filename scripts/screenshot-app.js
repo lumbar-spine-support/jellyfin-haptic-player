@@ -85,7 +85,6 @@ async function useSocialSettings(page) {
                 dglabEnabled: true,
                 dglabSandboxEnabled: true,
                 dglabRelayUrl: SOCIAL_DGLAB_RELAY,
-                funscriptColorGradient: true,
                 blurContent: false,
             },
         });
