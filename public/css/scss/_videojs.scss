@@ -22,6 +22,15 @@
      --media-controls-before-start: visible;
  }
 
+ /*
+  * Bootstrap's reboot (`button { border-radius: 0 }`) is unlayered and so beats the skin's layered
+  * `.media-button` radius: plain <button>s in the skin (settings, queue, cinema) would get square
+  * hover and focus backgrounds while the media-* elements stay rounded.
+  */
+ .media-skin button.media-button {
+     border-radius: var(--media-control-radius, 9999px);
+ }
+
  .player-view-content {
      max-width: 680px;
  }
