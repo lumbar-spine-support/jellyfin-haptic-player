@@ -67,6 +67,7 @@ const DGLAB_DELAY_KEY = 'happy-dglab-delay-ms';
 const FALLBACK_SETTINGS: ClientSettings = {
   videoSeekInterval: 10,
   blurContent: false,
+  resumePlayback: true,
   hapticFrequency: 30,
   hapticDelay: 0,
   hapticDelayLimit: 500,
@@ -326,12 +327,19 @@ class App {
     });
   }
 
-  /** Reopens the file played last, paused where it was left, and keeps that point saved from now on. */
+  /**
+   * Reopens the file played last, paused where it was left, and keeps that point saved from now on.
+   * Switched off on the plugin's settings page, it forgets the saved point instead.
+   */
   private restorePlayback(): void {
     let storage: Storage;
     try {
       storage = window.localStorage;
     } catch {
+      return;
+    }
+    if (!this.settings.resumePlayback) {
+      clearResumePoint(storage);
       return;
     }
     const point = readResumePoint(storage);

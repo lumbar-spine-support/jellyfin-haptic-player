@@ -38,6 +38,10 @@ public sealed record ClientSettings
     [JsonPropertyName("blurContent")]
     public bool BlurContent { get; init; }
 
+    /// <summary>Gets a value indicating whether the last played file is reopened where it was left after a reload.</summary>
+    [JsonPropertyName("resumePlayback")]
+    public bool ResumePlayback { get; init; }
+
     /// <summary>Gets the Intiface update rate in Hz.</summary>
     [JsonPropertyName("hapticFrequency")]
     public int HapticFrequency { get; init; }
@@ -137,6 +141,7 @@ public sealed record ClientSettings
         {
             VideoSeekInterval = Math.Max(1, config.VideoSeekInterval),
             BlurContent = config.BlurContent,
+            ResumePlayback = config.ResumePlayback,
             HapticFrequency = Math.Max(1, config.HapticFrequency),
             HapticDelay = config.HapticDelay,
             HapticDelayLimit = Math.Abs(config.HapticDelayLimit),

@@ -27,6 +27,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool BlurContent { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether HAPPY reopens the last played file where it was left after a reload.
+    /// </summary>
+    public bool ResumePlayback { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets the default Intiface update rate in Hz.
     /// </summary>
     public int HapticFrequency { get; set; } = 30;

@@ -238,6 +238,8 @@ export interface VersionInfo {
 export interface ClientSettings {
   videoSeekInterval: number;
   blurContent: boolean;
+  /** The last played file is reopened, paused where it was left, after a reload. */
+  resumePlayback: boolean;
   hapticFrequency: number;
   hapticDelay: number;
   /** Absolute bound of the delay sliders, in milliseconds. */

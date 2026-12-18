@@ -20,6 +20,7 @@ This only narrows what HAPPY shows, playlists included. It does not grant access
 | --- | --- | --- |
 | Seek interval (seconds) | `10` | Seek step when double-tapping or double-clicking the video. |
 | Blur images and videos *(user)* | off | Blur artwork and videos. Can be toggled in HAPPY. |
+| Resume the last played file | on | After a reload, or when HAPPY is opened again in the same browser, the file played last is back in the footer, paused where it was left (see [Queue](library.md#queue)). Off: HAPPY starts without a file and forgets the saved position. Open tabs change after a reload. |
 | Chapters | Embedded, then funscript | Which chapter sources HAPPY uses and in which order: the first source that provides chapters wins. *No chapters* turns them off. See [Chapters](library.md#chapters). |
 
 ## Haptics

@@ -12,6 +12,7 @@ public class ClientSettingsTests
         var settings = ClientSettings.From(new PluginConfiguration());
 
         Assert.Equal(10, settings.VideoSeekInterval);
+        Assert.True(settings.ResumePlayback);
         Assert.Equal(30, settings.HapticFrequency);
         Assert.Equal(500, settings.HapticDelayLimit);
         Assert.False(settings.DglabEnabled);
