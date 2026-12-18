@@ -46,6 +46,11 @@
   * Cinema mode (`body.cinema`, player/cinema.ts): the visible slot breaks out of the page's width
   * caps to the window's full width, on black, and the video is as tall as fits between the navbar
   * (2.5rem buttons + 2 * 0.5rem padding) and the footer bar. Audio never goes into cinema mode.
+  *
+  * The container gets an explicit height instead of `aspect-ratio` + `max-height`: an aspect-ratio
+  * box's automatic minimum height is its content, so the full-width video's own height beat the
+  * cap and its top and bottom were cut off. With a fixed height and a single `minmax(0, 1fr)` row
+  * the video (`object-fit: contain`) fits whole, with black bars at the sides, like YouTube.
   */
  body.cinema .player-slot:not(:has(video-player.audio-only)) {
      --cinema-width: var(--app-viewport-width, 100vw);
@@ -55,7 +60,12 @@
 
      media-container.media-video {
          width: 100%;
-         max-height: calc(100dvh - 3.75rem - var(--app-player-bar-height));
+         height: min(
+             calc(var(--cinema-width) * 9 / 16),
+             calc(100dvh - 3.75rem - var(--app-player-bar-height))
+         );
+         aspect-ratio: auto;
+         grid-template-rows: minmax(0, 1fr);
      }
  }
 
