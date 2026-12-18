@@ -35,6 +35,7 @@ import { setAppendSeriesName } from './components/library/titles';
 import { setQueueActions } from './components/library/queueMenu';
 import { jellyfinLoader } from './components/player/stream';
 import { mountPlaybackInfo } from './components/player/playbackInfo';
+import { mountCinemaMode } from './components/player/cinema';
 import { mountTrackMenus } from './components/player/trackMenus';
 import { clearResumePoint, readResumePoint, rememberPlayback } from './components/player/resume';
 import { showToast } from './utils/toast';
@@ -280,6 +281,7 @@ class App {
     });
     this.footer?.bind(this.session, this.playback, (trackId) => this.navigateTo(trackHref(trackId)));
     mountPlaybackInfo(this.session);
+    mountCinemaMode();
     mountTrackMenus(this.session);
 
     this.mountDeviceAssignment(this.buttplug, '#intiface-devices');

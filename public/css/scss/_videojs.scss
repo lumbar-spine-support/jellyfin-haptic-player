@@ -22,12 +22,56 @@
      --media-controls-before-start: visible;
  }
 
- #player-slot-a,
- #player-slot-b {
+ .player-view-content {
+     max-width: 680px;
+ }
+
+ .player-slot {
      display: flex;
      justify-content: center;
      width: 100%;
      min-height: 200px;
+ }
+
+ /*
+  * Cinema mode (`body.cinema`, player/cinema.ts): the visible slot breaks out of the page's width
+  * caps to the window's full width, on black, and the video is as tall as fits between the navbar
+  * (2.5rem buttons + 2 * 0.5rem padding) and the footer bar. Audio never goes into cinema mode.
+  */
+ body.cinema .player-slot:not(:has(video-player.audio-only)) {
+     --cinema-width: var(--app-viewport-width, 100vw);
+     width: var(--cinema-width);
+     margin-inline: calc(50% - var(--cinema-width) / 2);
+     background: $scrim;
+
+     media-container.media-video {
+         width: 100%;
+         max-height: calc(100dvh - 3.75rem - var(--app-player-bar-height));
+     }
+ }
+
+ /*
+  * Audio never goes into cinema mode, and touch-only devices (CINEMA_UNSUPPORTED_QUERY in
+  * player/cinema.ts) gain nothing from it, so neither gets the button. Like the VR button, it is
+  * dimmed while off.
+  */
+ video-player.audio-only .media-cinema-button {
+     display: none;
+ }
+
+ @media (hover: none) and (pointer: coarse) {
+     .media-cinema-button {
+         display: none;
+     }
+ }
+
+ .media-cinema-button-icon {
+     opacity: 0.55;
+     transition: opacity var(--media-duration) cubic-bezier(0, 0, 0.2, 1);
+ }
+
+ .media-cinema-button[data-active] .media-cinema-button-icon {
+     opacity: 1;
  }
 
  video-player,

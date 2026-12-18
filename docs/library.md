@@ -139,6 +139,8 @@ If the browser fails to play a video anyway, HAPPY asks Jellyfin once more, this
 
 To see how a video is played, choose **Playback info** in the player's settings menu (the gear). A small overlay then shows whether the video plays directly or is converted and why, the codecs of the file and of the converted stream, how fast the server converts, and dropped frames and buffer in the browser. Tap × or the menu entry again to hide it.
 
+For a bigger picture without going fullscreen, tap the **Cinema mode** button (the film strip, next to picture-in-picture at the top of the player) or press **T**. The video then takes the whole width of the window, on black, with the funscripts and description below it as before. Tap it or press **T** again to go back. HAPPY remembers the choice in this browser. Audio files always keep the normal size, and the button is hidden for them. Phones and tablets don't show the button either, because the player already fills their screen width.
+
 ## Funscripts
 
 A funscript is named like its media file, plus a suffix for the toy type. It needs at least an `actions` list of `at/pos` pairs:

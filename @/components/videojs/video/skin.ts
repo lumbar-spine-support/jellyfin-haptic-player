@@ -80,6 +80,7 @@ import badgeVrFillIconSource from 'bootstrap-icons/icons/badge-vr-fill.svg';
 import chatDotsIconSource from 'bootstrap-icons/icons/chat-dots.svg';
 import checkLgIconSource from 'bootstrap-icons/icons/check-lg.svg';
 import chevronDownIconSource from 'bootstrap-icons/icons/chevron-down.svg';
+import filmIconSource from 'bootstrap-icons/icons/film.svg';
 import fullscreenExitIconSource from 'bootstrap-icons/icons/fullscreen-exit.svg';
 import fullscreenIconSource from 'bootstrap-icons/icons/fullscreen.svg';
 import gearIconSource from 'bootstrap-icons/icons/gear.svg';
@@ -110,6 +111,7 @@ registerIcons('compat', {
   'cast-enter': castEnterIconCompat,
   'cast-exit': castExitIconCompat,
   check: stripBootstrapClassesFromSource(checkLgIconSource),
+  cinema: stripBootstrapClassesFromSource(filmIconSource),
   chevron: stripBootstrapClassesFromSource(chevronDownIconSource),
   'fullscreen-enter': stripBootstrapClassesFromSource(fullscreenIconSource),
   'fullscreen-exit': stripBootstrapClassesFromSource(fullscreenExitIconSource),

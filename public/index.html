@@ -197,10 +197,10 @@
     </section>
 
     <section id="player-view" class="d-none py-1">
-      <div class="mx-auto" style="max-width:680px">
+      <div class="player-view-content mx-auto">
         <div class="mb-4">
           <!-- Two interchangeable v10 players: one owns playback, the other previews the browsed file. -->
-          <div id="player-slot-a">
+          <div id="player-slot-a" class="player-slot">
             <video-player>
               <video-compat-skin>
                 <!-- Remote Playback must stay enabled: the skin's cast button relies on it. -->
@@ -214,7 +214,7 @@
             </video-player>
           </div>
 
-          <div id="player-slot-b" class="d-none">
+          <div id="player-slot-b" class="player-slot d-none">
             <video-player>
               <video-compat-skin>
                 <video playsinline crossorigin="anonymous" controlslist="nodownload"></video>
