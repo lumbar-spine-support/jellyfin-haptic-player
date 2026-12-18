@@ -12,9 +12,9 @@ const PROFILE_SLICES = 300;
 type GraphHaptics = Pick<HapticBackend, 'hasFeaturesFor' | 'onStateChange' | 'onDevicesChange' | 'onAssignmentsChange'>;
 
 /**
- * Draws the funscript graph above each player's time slider from the scripts that drive a connected
- * toy: per slice, the highest intensity of those scripts (`shared/heat.ts`). Without such a script
- * there is no graph.
+ * Draws the funscript graph above each player's time slider: per slice, the highest intensity
+ * (`shared/heat.ts`) of the scripts that drive a connected toy, or of all the track's scripts while
+ * none does.
  *
  * Each script's profile is computed once per media duration and kept; a change of toys or
  * assignments only merges the kept profiles again, so no combination needs computing ahead.
@@ -51,9 +51,7 @@ export class FunscriptGraph {
         for (const [slot, store] of this.session.stores.entries()) {
             const trackId = this.session.trackIdAt(slot);
             const duration = store.state.duration;
-            const scripts = this.enabled && trackId && duration > 0
-                ? (this.scripts.get(trackId) ?? []).filter((script) => this.haptics.hasFeaturesFor(script.channel))
-                : [];
+            const scripts = this.enabled && trackId && duration > 0 ? this.graphScripts(trackId) : [];
             const key = scripts.length === 0
                 ? ''
                 : `${trackId}|${duration}|${scripts.map((script) => channelKey(script.channel)).join(',')}`;
@@ -61,6 +59,13 @@ export class FunscriptGraph {
             this.shown[slot] = key;
             setFunscriptGraph(store, key ? this.cues(scripts, duration) : null);
         }
+    }
+
+    /** The scripts that drive a connected toy; all of the track's scripts while none does. */
+    private graphScripts(trackId: string): LoadedScript[] {
+        const all = this.scripts.get(trackId) ?? [];
+        const driving = all.filter((script) => this.haptics.hasFeaturesFor(script.channel));
+        return driving.length > 0 ? driving : all;
     }
 
     private cues(scripts: readonly LoadedScript[], duration: number): FunscriptGraphCue[] {

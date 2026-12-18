@@ -174,7 +174,7 @@ The file page draws a timeline per funscript, coloured by intensity from blue (l
 
 ### Graph above the progress bar
 
-While a toy is connected, a graph above the player's progress bar shows the intensity of the scripts that drive it, like the "most replayed" graph on YouTube. With several scripts, each point takes the highest of them. The graph follows as you connect toys or change assignments, and is hidden while no toy is connected. Turn it off with **Funscript Graph Above Seek Bar** under *Appearance* in the settings.
+A graph above the player's progress bar shows the intensity of the media's funscripts, like the "most replayed" graph on YouTube. With several scripts, each point takes the highest of them. While no toy is connected, it merges all the scripts; once a toy is connected to any script, it shows only the scripts that drive a connected toy. The graph follows as you connect toys or change assignments. Turn it off with **Funscript Graph Above Seek Bar** under *Appearance* in the settings.
 
 ### Auto funscript
 
