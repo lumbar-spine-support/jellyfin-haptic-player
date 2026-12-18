@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/main/jellyfin-plugin/thumb.png",
     "versions": [
       {
+        "version": "1.11.1.5",
+        "changelog": "Beta build 1.11.1.5 from dev (commit be45b55). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- feat(plugin): make resuming the last played file configurable (be45b55)\n- fix(player): letterbox the video in cinema mode instead of cropping it (80c0d4f)\n- feat(player): show all funscripts in the seek-bar graph while no toy is connected (2391003)\n- fix(player): round the hover of plain buttons in the skin (7166d14)\n- feat(player): add a cinema mode button (b054ca5)\n- feat(player): draw a funscript graph above the seek bar (47c4413)\n- fix(player): keep the chapter gaps in the funscript heat (85e5ebd)\n- feat(player): color the seek bar by funscript heat (83b5296)",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/lumbar-spine-support/jellyfin-haptic-player/releases/download/beta/happy_1.11.1.5.zip",
+        "checksum": "8f08fcc46514f129d04447ab39a66da4",
+        "timestamp": "2026-12-18T18:39:25Z"
+      },
+      {
         "version": "1.11.1.4",
         "changelog": "Beta build 1.11.1.4 from dev (commit 6548ee6). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- feat(plugin): make resuming the last played file configurable (6548ee6)\n- fix(player): letterbox the video in cinema mode instead of cropping it (c1b0b6f)\n- feat(player): show all funscripts in the seek-bar graph while no toy is connected (253a85f)\n- fix(player): round the hover of plain buttons in the skin (8aabae8)\n- feat(player): add a cinema mode button (465bff2)\n- feat(player): color the seek bar by funscript heat (8a10624)",
         "targetAbi": "12.1.0.0",
