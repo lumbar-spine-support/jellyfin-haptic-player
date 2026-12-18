@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/main/jellyfin-plugin/thumb.png",
     "versions": [
       {
+        "version": "1.11.1.2",
+        "changelog": "Beta build 1.11.1.2 from dev (commit 253a85f). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- feat(player): show all funscripts in the seek-bar graph while no toy is connected (253a85f)\n- fix(player): round the hover of plain buttons in the skin (8aabae8)\n- feat(player): add a cinema mode button (465bff2)\n- feat(player): color the seek bar by funscript heat (8a10624)",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/lumbar-spine-support/jellyfin-haptic-player/releases/download/beta/happy_1.11.1.2.zip",
+        "checksum": "d625dcde5ebde142c2edcb53e060f471",
+        "timestamp": "2026-12-18T17:50:18Z"
+      },
+      {
         "version": "1.11.1.1",
         "changelog": "Beta build 1.11.1.1 from dev (commit 8aabae8). Not released yet, may be unstable.\n\nChanges since the last release:\n\n- fix(player): round the hover of plain buttons in the skin (8aabae8)\n- feat(player): add a cinema mode button (465bff2)\n- feat(player): color the seek bar by funscript heat (8a10624)",
         "targetAbi": "12.1.0.0",
