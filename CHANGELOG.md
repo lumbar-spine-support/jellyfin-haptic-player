@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.12.0](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.11.1...v1.12.0) (2026-12-18)
+
+
+### Features
+
+* **player:** add a cinema mode button ([b054ca5](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/b054ca507f61bdc30f39f4dee8754a8927bccea2))
+* **player:** color the seek bar by funscript heat ([83b5296](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/83b5296d8526a6446e3b3b926a2e8972f3d76854))
+* **player:** draw a funscript graph above the seek bar ([47c4413](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/47c4413337d44ac5f4fae862cc8123f5393e00c4))
+* **player:** show all funscripts in the seek-bar graph while no toy is connected ([2391003](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/239100358fdfcd934d9471b31e5edcb3a4fc3f41))
+* **plugin:** make resuming the last played file configurable ([be45b55](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/be45b55e205d528944e001450cdde7f52543b5c2))
+
+
+### Bug Fixes
+
+* **player:** keep the chapter gaps in the funscript heat ([85e5ebd](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/85e5ebdd2d15a29804acf152d2684369dabc3c86))
+* **player:** letterbox the video in cinema mode instead of cropping it ([80c0d4f](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/80c0d4fc13bd890cea56113862581c927e217f7d))
+* **player:** round the hover of plain buttons in the skin ([7166d14](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/7166d14e138d75d4d252c506ccb2348fda91758b))
+
 ## [1.11.1](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.11.0...v1.11.1) (2026-12-14)
 
 
