@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.6](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/dglab-relay-v1.1.5...dglab-relay-v1.1.6) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** Bump ws in /dglab-relay in the dglab-relay-minor-patch group ([99d4b01](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/99d4b01ccd6bbe6e2608756fb7e2841e17fa2cb9))
+
 ## [1.1.5](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/dglab-relay-v1.1.4...dglab-relay-v1.1.5) (2026-12-21)
 
 
