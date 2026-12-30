@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/main/jellyfin-plugin/thumb.png",
     "versions": [
       {
+        "version": "1.12.2.0",
+        "changelog": "## [1.12.2](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.12.1...v1.12.2) (2026-12-29)\n\n\n### Bug Fixes\n\n* **deps:** Bump the npm-minor-patch group with 4 updates ([6397fe5](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/6397fe53d20bd8fbae6929f3b84989db1bbe3e4a))\n\nInstall or update HAPPY through its Jellyfin plugin repository: https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/jellyfin-plugin-repository/manifest.json (Dashboard → Plugins → Repositories), or download `happy_1.12.2.0.zip` below.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/lumbar-spine-support/jellyfin-haptic-player/releases/download/v1.12.2/happy_1.12.2.0.zip",
+        "checksum": "583ad6bc7d6570ed54d8df36a60f58e6",
+        "timestamp": "2026-12-30T09:50:22Z"
+      },
+      {
         "version": "1.12.1.0",
         "changelog": "## [1.12.1](https://github.com/lumbar-spine-support/jellyfin-haptic-player/compare/v1.12.0...v1.12.1) (2026-12-21)\n\n\n### Bug Fixes\n\n* **deps:** Bump the npm-minor-patch group with 7 updates ([5e40c32](https://github.com/lumbar-spine-support/jellyfin-haptic-player/commit/5e40c32bff6f73598a5cefe3e7e3ead9b81d5996))\n\nInstall or update HAPPY through its Jellyfin plugin repository: https://raw.githubusercontent.com/lumbar-spine-support/jellyfin-haptic-player/jellyfin-plugin-repository/manifest.json (Dashboard → Plugins → Repositories), or download `happy_1.12.1.0.zip` below.",
         "targetAbi": "12.1.0.0",
